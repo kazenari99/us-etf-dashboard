@@ -108,6 +108,7 @@ jobs:
           node --check dist/i18n.js
           node --check dist/fund-context.js
           node --check dist/stocks.js
+          node --check dist/vix.js
           python scripts/validate_snapshot.py
       - name: Align stock status with the published ETF session
         run: python scripts/restore_published_data.py --reconcile-only
@@ -120,6 +121,9 @@ jobs:
       - name: Refresh public fund profiles and holdings
         if: ${{ needs.calendar.outputs.stocks_only != 'true' }}
         run: python scripts/refresh_funds.py
+      - name: Refresh VIX Watch (Cboe official close cross-checked with Yahoo)
+        if: ${{ needs.calendar.outputs.stocks_only != 'true' }}
+        run: python scripts/refresh_vix.py
       - uses: actions/upload-artifact@v7
         if: ${{ needs.calendar.outputs.stocks_only != 'true' && !inputs.use_committed_snapshot }}
         with:

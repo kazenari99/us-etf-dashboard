@@ -20,6 +20,15 @@ import refresh_snapshot as rs  # noqa: E402
 from momentum import metrics  # noqa: E402
 
 
+def synthetic_vix(rng):
+    import refresh_vix  # noqa: E402
+    days = pd.bdate_range('2024-01-02', periods=600)
+    wave = 22 + 12 * np.sin(np.linspace(0, 12 * np.pi, 600)) + rng.standard_normal(600)
+    vix = pd.Series(wave, index=days).round(2)
+    spx = pd.Series(5000 * np.exp(np.cumsum(0.0004 + 0.01 * rng.standard_normal(600))), index=days)
+    return refresh_vix.validate(refresh_vix.build(vix, vix, spx, days[-1]))
+
+
 def main(out: Path):
     for name in ('current', 'legacy'):
         shutil.rmtree(out / name, ignore_errors=True)
@@ -47,6 +56,7 @@ def main(out: Path):
                 universe=sorted(rs.TICKERS), sha256=hashlib.sha256(data).hexdigest(),
                 generated_at=pd.Timestamp.now(tz='UTC').isoformat())
     (site / 'snapshot_meta.json').write_text(json.dumps(meta))
+    (site / 'vix.json').write_text(json.dumps(synthetic_vix(rng)))
     print(f'Built {out}/current ({len(result)} ETFs) and {out}/legacy')
 
 

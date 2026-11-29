@@ -9,6 +9,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'" />
   <link rel="stylesheet" href="./styles.css" />
   <link rel="stylesheet" href="./stocks.css" />
+  <link rel="stylesheet" href="./vix.css" />
 </head>
 <body>
   <div class="page-shell">
@@ -30,7 +31,7 @@
       </div>
     </header>
 
-    <nav class="view-tabs" aria-label="Dashboard"><button type="button" data-view="etf" class="active" aria-pressed="true">ETF 动量</button><button type="button" data-view="stocks" aria-pressed="false">强势股筛选</button></nav>
+    <nav class="view-tabs" aria-label="Dashboard"><button type="button" data-view="etf" class="active" aria-pressed="true">ETF 动量</button><button type="button" data-view="stocks" aria-pressed="false">强势股筛选</button><button type="button" data-view="vix" aria-pressed="false">VIX 观察</button></nav>
     <p class="refresh-note">美股交易日次日东京07:00准点更新，15:00补抓一次。</p>
     <main>
     <div id="etfView">
@@ -138,6 +139,12 @@
         <p class="refresh-note">Sector来源：Yahoo Finance；缺失显示“—”。</p>
         <a class="stock-link" href="./minervini-LICENSE.txt">数据源与许可</a>
       </section>
+      <section id="vixView" hidden aria-label="VIX 观察">
+        <div class="section-title-row"><div><p class="section-kicker">VOLATILITY WATCH</p><h2>VIX 观察</h2></div><a class="stock-link" href="https://www.cboe.com/tradable_products/vix/vix_historical_data/" target="_blank" rel="noopener">Cboe VIX ↗</a></div>
+        <p id="vixStatus" class="snapshot-status" aria-live="polite">载入数据中</p>
+        <div id="vixBody"></div>
+        <p class="refresh-note">每个美股交易日收盘后随ETF数据一起更新。只报告信号，下单永远由你自己手动完成；仅供参考，不构成投资建议。</p>
+      </section>
     </main>
   </div>
 
@@ -151,5 +158,6 @@
   <script src="./fund-context.js"></script>
   <script src="./app.js"></script>
   <script src="./stocks.js"></script>
+  <script src="./vix.js"></script>
 </body>
 </html>
