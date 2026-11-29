@@ -124,6 +124,14 @@ jobs:
       - name: Refresh VIX Watch (Cboe official close cross-checked with Yahoo)
         if: ${{ needs.calendar.outputs.stocks_only != 'true' }}
         run: python scripts/refresh_vix.py
+      - name: Send VIX phone alerts (ntfy / Discord, only when a secret is set)
+        if: ${{ needs.calendar.outputs.stocks_only != 'true' }}
+        continue-on-error: true
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          NTFY_SERVER: ${{ vars.NTFY_SERVER }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+        run: python scripts/notify_vix.py
       - uses: actions/upload-artifact@v7
         if: ${{ needs.calendar.outputs.stocks_only != 'true' && !inputs.use_committed_snapshot }}
         with:

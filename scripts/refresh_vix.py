@@ -196,7 +196,11 @@ def refresh(now=None):
                 payload['session'] == previous.get('session') and payload['check'] == 'halt'
                 and previous.get('check') == 'ok'):
             raise ValueError('VIX data would regress')
-        payload.update(fetch_status='ok', fetch_error=None, fetched_at=now.isoformat())
+        same = payload['session'] == previous.get('session')
+        repeat = previous.get('halt_runs', 0) if same and previous.get('check') == 'halt' else 0
+        payload.update(fetch_status='ok', fetch_error=None, fetched_at=now.isoformat(),
+                       notified=previous.get('notified', []),
+                       halt_runs=repeat + 1 if payload['check'] == 'halt' else 0)
     except Exception as exc:
         if not previous:
             print(f'VIX refresh failed with no previous file: {type(exc).__name__}: {exc}')

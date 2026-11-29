@@ -57,6 +57,7 @@
 - **状态（OUT/IN）、入场日期、入场点位和回撤上限只保存在浏览器里**，由你手动成交后自己修改；网站不保存任何持仓。
 - 页面附带 1990 年以来的历史信号回测（信号次日标普收盘成交，价格指数，不含分红和成本），并与一直持有标普对比。
 - 抓取失败时保留上一份带日期的数据并标注；同一交易日已核对通过的数据不会被之后的 HALT 覆盖。
+- **手机通知**（`scripts/notify_vix.py`）：网站不知道你的 OUT/IN，所以按 VIX 本身提醒——收盘**首次**上穿 30（OUT 时即 BUY SIGNAL）、**首次**下穿 15（IN 时即 SELL SIGNAL），以及同一交易日两次运行后仍是 `DATA_MISMATCH_HALT`（07:00 常因 Yahoo 未出数据，15:00 会重试）。每个交易日每类只发一次；平时不发。设置见第 4 节。
 
 ### 基金资料
 
@@ -123,6 +124,14 @@
 3. Actions 里手动运行一次 **Deploy scheduler Worker**。
 
 忘了也不会坏：token 过期后，只是退回到 GitHub 自己经常晚点的定时任务。
+
+### 设置 VIX 手机通知（一次性）
+
+二选一或都设，没设就不发：
+- **ntfy（推荐，免费）**：手机装 ntfy App，订阅一个别人猜不到的主题名（例如随机字符串）。仓库 → Settings → Secrets and variables → Actions，新建 secret `NTFY_TOPIC` = 这个主题名。主题名等于收件地址，不要公开。
+- **Discord**：频道设置 → 整合 → Webhook，复制 URL，新建 secret `DISCORD_WEBHOOK_URL`。
+
+设好后在 Actions 手动运行 **Test VIX phone alert**，手机应收到一条测试通知。通知失败不会影响网站发布，只会在运行记录里留下警告。
 
 ### 收到 `data-stale` issue
 
