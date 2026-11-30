@@ -1,0 +1,27 @@
+#vixView{margin-top:25px}
+#vixBody{display:grid;gap:18px;margin-top:16px}
+.vix-signal{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--muted);border-radius:var(--radius);padding:20px 22px}
+.vix-signal.buy{border-left-color:var(--green)}.vix-signal.sell{border-left-color:var(--amber)}.vix-signal.data_mismatch_halt{border-left-color:var(--red)}
+.vix-signal-name{font-size:1.6rem;letter-spacing:.04em;margin:6px 0 10px}
+.vix-signal.buy .vix-signal-name{color:var(--green)}.vix-signal.sell .vix-signal-name{color:var(--amber)}.vix-signal.data_mismatch_halt .vix-signal-name{color:var(--red)}
+.vix-line-out{display:block;font-size:.85rem;color:var(--muted);overflow-x:auto;white-space:nowrap;padding:8px 0}
+.vix-signal ul{margin:10px 0 0;padding-left:20px;line-height:1.8;font-size:.88rem}.vix-signal p{font-size:.88rem;margin-top:8px}
+.vix-kpis{margin:0}
+.vix-form{display:grid;grid-template-columns:auto 1fr 1fr 1fr;gap:10px;align-items:center;margin-top:12px}
+.vix-form .select-wrap{height:auto;min-height:46px;flex-wrap:wrap;gap:4px;font-size:.72rem;padding:6px 10px}
+.vix-form input{background:transparent;border:0;color:var(--text);font:inherit;font-size:.9rem;min-width:0;flex:1;color-scheme:dark}
+.vix-form input:disabled{opacity:.4}
+.vix-chart svg{width:100%;height:auto}
+.vix-line{stroke:var(--cyan,#67e8f9);stroke-width:1.6;stroke-linejoin:round}
+.vix-level{stroke-dasharray:4 4;stroke-width:1}.vix-level.buy{stroke:var(--green)}.vix-level.sell{stroke:var(--amber)}
+.vix-spike{fill:var(--red)}
+.vix-key{display:inline-block;width:14px;height:0;border-top:2px dashed;vertical-align:middle;margin-right:6px}.vix-key.buy{color:var(--green)}.vix-key.sell{color:var(--amber)}
+.vix-table{min-width:860px}.vix-table td{font-variant-numeric:tabular-nums;white-space:nowrap}
+@media(max-width:760px){.vix-form{grid-template-columns:1fr 1fr}.vix-form .segmented{grid-column:span 2}.vix-signal-name{font-size:1.3rem}}
+#vixView .panel{min-height:0}
+#vixView .chart-wrap{height:auto}
+#vixView .chart-wrap svg{height:auto}
+#vixView .legend i.vix-key{width:14px;height:0;border-radius:0}
+/* The ETF table's phone column hiding must not apply to the backtest table. */
+#vixView .table-wrap :is(th,td){display:table-cell}
+#vixBody>*{min-width:0}

@@ -14,6 +14,8 @@ ETF_FILES = ('etf_momentum_latest.csv', 'snapshot_meta.json')
 AUX_FILES = ('stocks.json', 'stock_sectors.json', 'fund_profiles.json')
 # Published only since score history was added; older artifacts lack it.
 OPTIONAL_ETF_FILES = ('etf_history.json',)
+# Published only since VIX Watch was added; restored whenever present.
+OPTIONAL_AUX_FILES = ('vix.json',)
 
 def gh(path):
     return json.loads(subprocess.check_output(['gh', 'api', path], text=True))
@@ -30,7 +32,7 @@ def select_run(repo):
     return None
 
 def restore(archive, dist, stocks_only, keep_etf=False):
-    wanted = (*ETF_FILES, *AUX_FILES, *OPTIONAL_ETF_FILES)
+    wanted = (*ETF_FILES, *AUX_FILES, *OPTIONAL_ETF_FILES, *OPTIONAL_AUX_FILES)
     data = {}
     with tarfile.open(archive) as tar:
         for member in tar.getmembers():
@@ -56,8 +58,11 @@ def restore_files(data, dist, stocks_only, keep_etf=False):
         raise ValueError('Published ETF checksum mismatch')
     for name in AUX_FILES:
         json.loads(data[name])
+    optional_aux = [name for name in OPTIONAL_AUX_FILES if name in data]
+    for name in optional_aux:
+        json.loads(data[name])
     restore_etf = not (keep_etf and not stocks_only)
-    for name in (wanted if restore_etf else AUX_FILES):
+    for name in (*(wanted if restore_etf else AUX_FILES), *optional_aux):
         (dist / name).write_bytes(data[name])
     for name in OPTIONAL_ETF_FILES:
         if restore_etf and name in data and json.loads(data[name]).get('asof') == meta['asof']:
@@ -87,7 +92,7 @@ def main():
                 data[name] = response.read(20_000_001)
             if len(data[name]) > 20_000_000:
                 raise ValueError('Published snapshot is too large')
-        for name in OPTIONAL_ETF_FILES:
+        for name in (*OPTIONAL_ETF_FILES, *OPTIONAL_AUX_FILES):
             try:
                 with urlopen(Request(f'https://kazenari99.github.io/us-etf-dashboard/{name}',
                                      headers={'Cache-Control': 'no-cache'}), timeout=30) as response:

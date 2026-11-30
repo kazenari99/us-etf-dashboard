@@ -21,8 +21,8 @@ async function open(browser, url, { lang = 'zh', phone = false } = {}) {
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => {
     if (m.type() !== 'error') return;
-    // etf_history.json is optional; older snapshots legitimately 404 on it.
-    if (/status of 404/.test(m.text()) && /etf_history\.json/.test(m.location().url || '')) return;
+    // etf_history.json and vix.json are optional; older snapshots legitimately 404 on them.
+    if (/status of 404/.test(m.text()) && /(etf_history|vix)\.json/.test(m.location().url || '')) return;
     errors.push(m.text());
   });
   await page.addInitScript(l => { try { localStorage.setItem('orbit-language', l); } catch {} }, lang);
@@ -101,6 +101,38 @@ await step('stock screener tab renders', async () => {
   const { page, errors, close } = await open(browser, current);
   await page.click('[data-view="stocks"]');
   await page.waitForSelector('#stockRows tr', { timeout: 10000 });
+  assert.deepEqual(errors, []);
+  await close();
+});
+
+await step('VIX watch tab renders and keeps status in the browser', async () => {
+  const { page, errors, close } = await open(browser, current);
+  await page.click('[data-view="vix"]');
+  await page.waitForSelector('.vix-signal-name', { timeout: 10000 });
+  assert.match(await page.textContent('.vix-line-out'), /STATUS: OUT \| (NO SIGNAL|BUY SIGNAL)/);
+  await page.click('[data-status="IN"]');
+  assert.match(await page.textContent('.vix-line-out'), /STATUS: IN/);
+  await page.reload();
+  await page.waitForSelector('.vix-signal-name', { timeout: 10000 });
+  assert.match(await page.textContent('.vix-line-out'), /STATUS: IN/);
+  assert.ok(await page.$$eval('.vix-table tbody tr', r => r.length) > 0);
+  assert.deepEqual(errors, []);
+  await close();
+});
+
+await step('phone: VIX watch has no sideways page scroll', async () => {
+  const { page, errors, close } = await open(browser, current, { phone: true });
+  await page.click('[data-view="vix"]');
+  await page.waitForSelector('.vix-table tbody tr', { timeout: 10000 });
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, 'page scrolls sideways');
+  assert.deepEqual(errors, []);
+  await close();
+});
+
+await step('legacy site without vix.json shows a no-data notice', async () => {
+  const { page, errors, close } = await open(browser, legacy);
+  await page.goto(legacy + '#vix');
+  await page.waitForFunction(() => /No data|暂无数据|データなし/.test(document.getElementById('vixStatus').textContent));
   assert.deepEqual(errors, []);
   await close();
 });

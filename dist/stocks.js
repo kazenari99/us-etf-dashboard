@@ -10,13 +10,13 @@
   let starred;
   try { starred=new Set(JSON.parse(localStorage.getItem('orbit-stock-watchlist')||'[]')); } catch { starred=new Set(); }
   function view() {
-    const stocks=location.hash==='#stocks';
-    $('etfView').hidden=stocks; $('stocksView').hidden=!stocks;
-    $('asOf').parentElement.hidden=stocks;
-    document.querySelectorAll('[data-view]').forEach(b=>{const active=(b.dataset.view==='stocks')===stocks;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));});
-    if(!stocks)window.dispatchEvent(new Event('resize'));
+    const name=location.hash==='#stocks'?'stocks':location.hash==='#vix'?'vix':'etf';
+    $('etfView').hidden=name!=='etf'; $('stocksView').hidden=name!=='stocks'; $('vixView').hidden=name!=='vix';
+    $('asOf').parentElement.hidden=name!=='etf';
+    document.querySelectorAll('[data-view]').forEach(b=>{const active=b.dataset.view===name;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));});
+    if(name==='etf')window.dispatchEvent(new Event('resize'));
   }
-  document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>{location.hash=b.dataset.view==='stocks'?'stocks':'etf';view();}));
+  document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>{location.hash=b.dataset.view;view();}));
   addEventListener('hashchange',view);view();
   function render() {
     const query=$('stockSearch').value.trim().toLowerCase(), rs=Number($('stockRS').value), high=Number($('stockHigh').value), vol=Number($('stockVol').value);
