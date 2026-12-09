@@ -78,6 +78,43 @@ await step('share link #etf=XXX opens that ETF; closing clears it; keyboard open
   await close();
 });
 
+await step('language button cycles en -> zh -> ja and remembers the choice', async () => {
+  const { page, errors, close } = await open(browser, current, { lang: 'en' });
+  const label = () => page.textContent('#langLabel');
+  assert.equal(await label(), 'English');
+  await page.click('#langCycle');
+  assert.equal(await label(), '中文');
+  assert.equal(await page.evaluate(() => document.documentElement.lang), 'zh-CN');
+  assert.match(await page.textContent('#etfView thead'), /代码/);
+  await page.click('#langCycle');
+  assert.equal(await label(), '日本語');
+  await page.click('#langCycle');
+  assert.equal(await label(), 'English');
+  await page.click('#langCycle');
+  // open() re-seeds the language on every load, so check what the page stored instead of reloading.
+  assert.equal(await page.evaluate(() => localStorage.getItem('orbit-language')), 'zh', 'choice is remembered');
+  assert.deepEqual(errors, []);
+  await close();
+});
+
+await step('theme toggle follows the system, then switches and remembers light/dark', async () => {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: 'dark' });
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  await page.goto(current); await page.waitForSelector('#tableBody tr');
+  const bg = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  const darkBg = await bg();
+  assert.equal(await page.getAttribute('#themeToggle', 'data-current'), 'dark', 'follows a dark system');
+  await page.click('#themeToggle');
+  assert.equal(await page.getAttribute('#themeToggle', 'data-current'), 'light');
+  assert.notEqual(await bg(), darkBg, 'background changes');
+  await page.reload(); await page.waitForSelector('#tableBody tr');
+  assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'light', 'choice survives a reload');
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
 await step('phone: four key columns, toggle shows all, no sideways page scroll', async () => {
   const { page, errors, close } = await open(browser, current, { phone: true });
   const visible = () => page.$$eval('#etfView thead th', t => t.filter(th => getComputedStyle(th).display !== 'none').length);

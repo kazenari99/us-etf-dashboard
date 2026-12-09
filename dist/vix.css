@@ -9,10 +9,10 @@
 .vix-kpis{margin:0}
 .vix-form{display:grid;grid-template-columns:auto 1fr 1fr 1fr;gap:10px;align-items:center;margin-top:12px}
 .vix-form .select-wrap{height:auto;min-height:46px;flex-wrap:wrap;gap:4px;font-size:.72rem;padding:6px 10px}
-.vix-form input{background:transparent;border:0;color:var(--text);font:inherit;font-size:.9rem;min-width:0;flex:1;color-scheme:dark}
+.vix-form input{background:transparent;border:0;color:var(--text);font:inherit;font-size:.9rem;min-width:0;flex:1;}
 .vix-form input:disabled{opacity:.4}
 .vix-chart svg{width:100%;height:auto}
-.vix-line{stroke:var(--cyan,#67e8f9);stroke-width:1.6;stroke-linejoin:round}
+.vix-line{stroke:var(--accent);stroke-width:1.6;stroke-linejoin:round}
 .vix-level{stroke-dasharray:4 4;stroke-width:1}.vix-level.buy{stroke:var(--green)}.vix-level.sell{stroke:var(--amber)}
 .vix-spike{fill:var(--red)}
 .vix-key{display:inline-block;width:14px;height:0;border-top:2px dashed;vertical-align:middle;margin-right:6px}.vix-key.buy{color:var(--green)}.vix-key.sell{color:var(--amber)}

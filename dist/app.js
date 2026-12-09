@@ -159,7 +159,7 @@ function renderScatter(){
   const data=state.filtered.length?state.filtered:[];
   const W=Math.max(620,host.clientWidth||700),H=Math.max(300,Math.min(640,host.clientHeight||340)),m={l:48,r:22,t:18,b:42};
   const svg=document.createElementNS(svgNS,'svg'); svg.setAttribute('viewBox',`0 0 ${W} ${H}`); host.append(svg);
-  if(!data.length){svg.innerHTML=`<text x="50%" y="50%" text-anchor="middle" fill="#718096">没有符合条件的 ETF</text>`;return;}
+  if(!data.length){svg.innerHTML=`<text x="50%" y="50%" text-anchor="middle" style="fill:var(--muted)">没有符合条件的 ETF</text>`;return;}
   const xs=data.map(x=>x.r60*100),ys=data.map(x=>x.r20*100);
   let xmin=Math.min(-2,...xs),xmax=Math.max(2,...xs),ymin=Math.min(-2,...ys),ymax=Math.max(2,...ys);
   const xp=(v)=>m.l+(v-xmin)/(xmax-xmin)*(W-m.l-m.r), yp=(v)=>H-m.b-(v-ymin)/(ymax-ymin)*(H-m.t-m.b);
@@ -175,7 +175,7 @@ function renderScatter(){
   const sorted=[...data].sort((a,b)=>a.adtv20-b.adtv20), labels=new Set([...data].sort((a,b)=>b.score-a.score).slice(0,12).map(x=>x.ticker));
   sorted.forEach(x=>{
     const t=Math.max(0,Math.min(1,(x.r120+.15)/.7)); const r=5+Math.max(0,Math.min(7,Math.log10(Math.max(x.adtv20,1e6)/1e6)*1.3));
-    const dot=document.createElementNS(svgNS,'circle');dot.setAttribute('cx',xp(x.r60*100));dot.setAttribute('cy',yp(x.r20*100));dot.setAttribute('r',r);dot.setAttribute('fill',`hsl(${350+t*150} 70% 57%)`);dot.setAttribute('fill-opacity','.78');dot.setAttribute('stroke','#0d1420');dot.setAttribute('class','dot');dot.setAttribute('tabindex','0');
+    const dot=document.createElementNS(svgNS,'circle');dot.setAttribute('cx',xp(x.r60*100));dot.setAttribute('cy',yp(x.r20*100));dot.setAttribute('r',r);dot.style.fill=t<.5?`color-mix(in oklab, var(--red) ${Math.round((1-2*t)*100)}%, var(--faint))`:`color-mix(in oklab, var(--green) ${Math.round((2*t-1)*100)}%, var(--faint))`;dot.setAttribute('fill-opacity','.78');dot.style.stroke='var(--panel)';dot.setAttribute('class','dot');dot.setAttribute('tabindex','0');
     dot.addEventListener('click',()=>openDrawer(x)); dot.addEventListener('mouseenter',e=>showTip(e,x));dot.addEventListener('mousemove',moveTip);dot.addEventListener('mouseleave',hideTip);svg.append(dot);
     if(labels.has(x.ticker))candidates.push({x,cx:xp(x.r60*100),cy:yp(x.r20*100),r});
   });
@@ -218,8 +218,6 @@ function openDrawer(x){
   if(!x)return; state.selected=x;
   $('#drawerContent').innerHTML=`<p class="section-kicker">ETF DETAIL</p><h2 class="detail-code">${x.ticker}</h2><p class="detail-meta">${etfName(x.ticker)}</p><p class="detail-meta">${groupNames[x.group]||x.group} · ${x.date} · 收盘 $${price(x.close)}</p><div class="detail-score"><b>${x.score.toFixed(1)}</b><span>综合动量评分</span></div><div class="detail-grid">${[["20日收益",pct(x.r20),cls(x.r20)],["60日收益",pct(x.r60),cls(x.r60)],["120日收益",pct(x.r120),cls(x.r120)],["60日相对SPY",pct(x.rs60),cls(x.rs60)],["ATR / 价格",`${(x.atr_pct*100).toFixed(2)}%`,''],["距120日高点",pct(x.from_high120),cls(x.from_high120)],["12-1动量",Number.isFinite(x.mom12_1)?pct(x.mom12_1):"—",Number.isFinite(x.mom12_1)?cls(x.mom12_1):""],["波动调整排名",Number.isFinite(x.rank_risk)?`#${x.rank_risk} / ${state.data.length}`:"—",""]].map(v=>`<div class="detail-stat"><span>${v[0]}</span><b class="${v[2]}">${v[1]}</b></div>`).join('')}</div>${historyBlock(x)}<div class="trade-plan"><h3>${setupNames[x.setup]}</h3><div class="trade-step"><i>01</i><div>等待价格进入回踩观察区 <b>${price(x.pullback_low)}–${price(x.pullback_high)}</b>，观察是否止跌。</div></div><div class="trade-step"><i>02</i><div>趋势延续的突破触发参考为 <b>${price(x.breakout_trigger)}</b>。</div></div><div class="trade-step"><i>03</i><div>结构失效参考 <b>${price(x.stop_ref)}</b>；当前至该位置约 <b>${pct(x.stop_pct)}</b>。</div></div></div>`;
   $('#drawerContent').insertAdjacentHTML('beforeend',renderFundContext(x));
-  $('#drawerContent').insertAdjacentHTML('afterbegin',`<button type="button" class="share-link" id="shareLink">复制链接</button>`);
-  $('#shareLink').addEventListener('click',async e=>{const b=e.currentTarget;try{await navigator.clipboard.writeText(location.href);b.textContent='已复制';}catch{b.textContent='复制失败，请从地址栏复制';}});
   if(!$('#detailDrawer').classList.contains('open'))state.returnFocus=document.activeElement;
   $('#detailDrawer').classList.add('open');$('#drawerBackdrop').classList.add('open');$('#detailDrawer').setAttribute('aria-hidden','false');
   // Shareable link: …/#etf=XLK reopens this ETF.
@@ -297,7 +295,7 @@ async function init(){
     $('#asOf').textContent=`数据截止 ${meta.asof} · ${meta.source} 日线`;
     const generated=new Date(meta.generated_at).toLocaleString('zh-CN',{timeZone:'Asia/Tokyo',hour12:false});
     const stale=Date.now()-Date.parse(meta.generated_at)>4*86400000;
-    $('#dataQuality').textContent=`${meta.count}/${meta.expected_count} 只完整 · 最近成功快照 ${generated} 东京时间 · ${meta.source==='Yahoo Finance'?'分红/拆股复权 · 已安排云端刷新':meta.source==='Stooq'?'Yahoo 不可用，已使用备用数据源 Stooq':'本地快照'}${stale?' · 已超过4天未更新，请查看运行记录':''}`;
+    $('#dataQuality').textContent=`${meta.count}/${meta.expected_count} 只完整 · 最近成功快照 ${generated} 东京时间 · ${meta.source==='Yahoo Finance'?'分红/拆股复权 · 每个交易日东京07:00更新':meta.source==='Stooq'?'Yahoo 不可用，已使用备用数据源 Stooq':'本地快照'}${stale?' · 已超过4天未更新，请查看运行记录':''}`;
     $('#dataQuality').classList.toggle('stale',stale);
     const groups=[...new Set(state.data.map(x=>x.group))];$('#groupSelect').innerHTML+=[...groups].map(g=>`<option value="${g}">${groupNames[g]||g}</option>`).join('');
     renderKPIs();renderOpportunities();bind();applyFilters();openFromHash();
