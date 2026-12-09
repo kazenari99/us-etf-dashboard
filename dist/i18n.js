@@ -127,9 +127,12 @@
     language=lang;try{localStorage.setItem('orbit-language',lang);}catch{}
     document.documentElement.lang=lang==='zh'?'zh-CN':lang;
     observer.disconnect();walk(document.body);observe();
-    document.querySelectorAll('[data-lang]').forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.lang===lang));});
+    const names={en:'English',zh:'中文',ja:'日本語'},order=['en','zh','ja'],next=order[(order.indexOf(lang)+1)%order.length];
+    const btn=document.getElementById('langCycle'),lab=document.getElementById('langLabel');
+    if(lab){lab.textContent=names[lang];lab.lang=lang==='zh'?'zh-CN':lang;}
+    if(btn){btn.dataset.next=next;btn.setAttribute('aria-label',`Language: ${names[lang]}. Switch to ${names[next]}`);btn.title='English → 中文 → 日本語';}
   }
   window.orbitI18n={setLanguage,localized,searchNames:source=>[source,...['en','ja'].map(l=>localized(source,l))].join(' ')};
-  document.querySelectorAll('[data-lang]').forEach(b=>b.addEventListener('click',()=>setLanguage(b.dataset.lang)));
+  document.getElementById('langCycle')?.addEventListener('click',e=>setLanguage(e.currentTarget.dataset.next));
   setLanguage(language);
 })();

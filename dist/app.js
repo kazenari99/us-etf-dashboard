@@ -159,7 +159,7 @@ function renderScatter(){
   const data=state.filtered.length?state.filtered:[];
   const W=Math.max(620,host.clientWidth||700),H=Math.max(300,Math.min(640,host.clientHeight||340)),m={l:48,r:22,t:18,b:42};
   const svg=document.createElementNS(svgNS,'svg'); svg.setAttribute('viewBox',`0 0 ${W} ${H}`); host.append(svg);
-  if(!data.length){svg.innerHTML=`<text x="50%" y="50%" text-anchor="middle" fill="#718096">没有符合条件的 ETF</text>`;return;}
+  if(!data.length){svg.innerHTML=`<text x="50%" y="50%" text-anchor="middle" style="fill:var(--muted)">没有符合条件的 ETF</text>`;return;}
   const xs=data.map(x=>x.r60*100),ys=data.map(x=>x.r20*100);
   let xmin=Math.min(-2,...xs),xmax=Math.max(2,...xs),ymin=Math.min(-2,...ys),ymax=Math.max(2,...ys);
   const xp=(v)=>m.l+(v-xmin)/(xmax-xmin)*(W-m.l-m.r), yp=(v)=>H-m.b-(v-ymin)/(ymax-ymin)*(H-m.t-m.b);
@@ -175,7 +175,7 @@ function renderScatter(){
   const sorted=[...data].sort((a,b)=>a.adtv20-b.adtv20), labels=new Set([...data].sort((a,b)=>b.score-a.score).slice(0,12).map(x=>x.ticker));
   sorted.forEach(x=>{
     const t=Math.max(0,Math.min(1,(x.r120+.15)/.7)); const r=5+Math.max(0,Math.min(7,Math.log10(Math.max(x.adtv20,1e6)/1e6)*1.3));
-    const dot=document.createElementNS(svgNS,'circle');dot.setAttribute('cx',xp(x.r60*100));dot.setAttribute('cy',yp(x.r20*100));dot.setAttribute('r',r);dot.setAttribute('fill',`hsl(${350+t*150} 70% 57%)`);dot.setAttribute('fill-opacity','.78');dot.setAttribute('stroke','#0d1420');dot.setAttribute('class','dot');dot.setAttribute('tabindex','0');
+    const dot=document.createElementNS(svgNS,'circle');dot.setAttribute('cx',xp(x.r60*100));dot.setAttribute('cy',yp(x.r20*100));dot.setAttribute('r',r);dot.style.fill=t<.5?`color-mix(in oklab, var(--red) ${Math.round((1-2*t)*100)}%, var(--faint))`:`color-mix(in oklab, var(--green) ${Math.round((2*t-1)*100)}%, var(--faint))`;dot.setAttribute('fill-opacity','.78');dot.style.stroke='var(--panel)';dot.setAttribute('class','dot');dot.setAttribute('tabindex','0');
     dot.addEventListener('click',()=>openDrawer(x)); dot.addEventListener('mouseenter',e=>showTip(e,x));dot.addEventListener('mousemove',moveTip);dot.addEventListener('mouseleave',hideTip);svg.append(dot);
     if(labels.has(x.ticker))candidates.push({x,cx:xp(x.r60*100),cy:yp(x.r20*100),r});
   });
