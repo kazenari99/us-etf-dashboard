@@ -76,6 +76,19 @@ class RefreshTests(unittest.TestCase):
             refresh.normalize(raw, self.sessions, 'SPY')
         self.assertNotIsInstance(caught.exception, refresh.LatestBarPending)
 
+    def test_contradictory_newest_bar_is_pending_but_older_ones_are_corrupt(self):
+        raw = self.raw()
+        last = raw.index[-1]
+        raw.loc[last, 'High'] = raw.loc[last, 'Close'] - 0.5   # high below close: Yahoo's first print
+        with self.assertRaisesRegex(refresh.LatestBarPending, r'2026-09-23 bar not settled .*H=') as caught:
+            refresh.normalize(raw, self.sessions, 'SPY')
+        self.assertIn(f"C={raw.loc[last, 'Close']:.4f}", str(caught.exception))
+        raw = self.raw()
+        raw.iloc[5, raw.columns.get_loc('High')] = raw.iloc[5, raw.columns.get_loc('Close')] - 0.5
+        with self.assertRaisesRegex(ValueError, r'invalid OHLC bounds \(1 sessions\): \d{4}-\d{2}-\d{2} O=') as caught:
+            refresh.normalize(raw, self.sessions, 'SPY')
+        self.assertNotIsInstance(caught.exception, refresh.LatestBarPending)
+
     def pending_fetch(self, ready_after):
         complete = self.raw()
         calls = []

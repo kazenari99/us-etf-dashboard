@@ -20,16 +20,40 @@ OPTIONAL_AUX_FILES = ('vix.json',)
 def gh(path):
     return json.loads(subprocess.check_output(['gh', 'api', path], text=True))
 
+# Independent record of what visitors currently see; the floor for "never roll back".
+LIVE_META = ('https://orbit-us.pages.dev/snapshot_meta.json',
+             'https://kazenari99.github.io/us-etf-dashboard/snapshot_meta.json')
+
 def select_run(repo):
-    runs = gh(f'repos/{repo}/actions/workflows/pages.yml/runs?branch=main&status=success&per_page=50')
+    """Newest run whose Pages deploy actually went live.
+
+    Judged by the deploy job, not the whole run: a run can turn red after deploying
+    (failed ETF refresh, failed history push), and skipping it would restore older data.
+    """
+    runs = gh(f'repos/{repo}/actions/workflows/pages.yml/runs?branch=main&status=completed&per_page=50')
     for run in runs['workflow_runs']:
         if (run['head_branch'] != 'main' or run['head_repository']['full_name'] != repo
-                or run['path'] != '.github/workflows/pages.yml'):
+                or run['path'] != '.github/workflows/pages.yml'
+                or run.get('conclusion') not in ('success', 'failure')):
             continue
         artifacts = gh(f'repos/{repo}/actions/runs/{run["id"]}/artifacts')['artifacts']
-        if any(a['name'] == 'github-pages' and not a['expired'] for a in artifacts):
+        if not any(a['name'] == 'github-pages' and not a['expired'] for a in artifacts):
+            continue
+        jobs = gh(f'repos/{repo}/actions/runs/{run["id"]}/jobs')['jobs']
+        if any(j['name'] == 'deploy' and j['conclusion'] == 'success' for j in jobs):
             return str(run['id'])
     return None
+
+def live_asof(urls=LIVE_META):
+    """Newest ETF session either live site shows ('' if neither answers)."""
+    best = ''
+    for url in urls:
+        try:
+            with urlopen(Request(url, headers={'Cache-Control': 'no-cache'}), timeout=20) as response:
+                best = max(best, str(json.load(response)['asof']))
+        except Exception as exc:  # one site down must not block publication; say so
+            print(f'::warning title=Live snapshot check skipped::{url}: {type(exc).__name__}: {exc}')
+    return best
 
 def restore(archive, dist, stocks_only, keep_etf=False):
     wanted = (*ETF_FILES, *AUX_FILES, *OPTIONAL_ETF_FILES, *OPTIONAL_AUX_FILES)
@@ -112,9 +136,15 @@ def main():
     write_output(session)
 
 def write_output(session):
+    # The floor is what visitors already see, not just what was restored: if the restore
+    # came from an older run, validation refuses to republish it instead of rolling back.
+    floor = max(session, live_asof())
+    if floor > session:
+        print(f'::warning title=Restored ETF data is older than live::restored {session}, live {floor}; '
+              'only a fresh ETF snapshot can be published this run')
     if os.environ.get('GITHUB_OUTPUT'):
         with open(os.environ['GITHUB_OUTPUT'], 'a') as out:
-            out.write(f'asof={session}\n')
+            out.write(f'asof={floor}\n')
 
 if __name__ == '__main__':
     if '--reconcile-only' in sys.argv:

@@ -82,9 +82,17 @@ def normalize(raw, sessions, ticker):
                          + '; '.join(details[:12]))
     if (frame[['open', 'high', 'low', 'close']] <= 0).any().any() or (frame.volume <= 0).any():
         raise ValueError(f'{ticker}: nonpositive price or volume')
-    if ((frame.high < frame[['open', 'close', 'low']].max(axis=1) - 1e-7) |
-            (frame.low > frame[['open', 'close', 'high']].min(axis=1) + 1e-7)).any():
-        raise ValueError(f'{ticker}: invalid OHLC bounds')
+    bad = ((frame.high < frame[['open', 'close', 'low']].max(axis=1) - 1e-7) |
+           (frame.low > frame[['open', 'close', 'high']].min(axis=1) + 1e-7))
+    if bad.any():
+        detail = '; '.join(f'{day.date()} O={row.open:.4f} H={row.high:.4f} L={row.low:.4f} C={row.close:.4f}'
+                           for day, row in frame.loc[bad].iloc[:12].iterrows())
+        if not bad.iloc[:-1].any():
+            # Yahoo's first print of the newest bar is sometimes self-contradictory and is
+            # corrected within hours: defer like an unpublished bar instead of failing.
+            raise LatestBarPending(f'{ticker}: {sessions[-1].date()} bar not settled '
+                                   f'(invalid OHLC bounds: {detail})')
+        raise ValueError(f'{ticker}: invalid OHLC bounds ({int(bad.sum())} sessions): {detail}')
     frame.insert(0, 'time_key', frame.index)
     return frame.reset_index(drop=True)
 

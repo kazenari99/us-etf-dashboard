@@ -106,15 +106,50 @@ class IndependentStocksTests(unittest.TestCase):
                 restore.restore(self.artifact(directory, bad=True), dist, True)
             self.assertEqual(list(dist.iterdir()), [])
 
+    BASE = {'head_branch':'main', 'head_repository':{'full_name':'owner/repo'},
+            'path':'.github/workflows/pages.yml', 'conclusion':'success'}
+    LIVE = {'artifacts':[{'name':'github-pages','expired':False}]}
+
     def test_calendar_only_success_is_skipped_when_selecting_artifact(self):
-        base = {'head_branch':'main', 'head_repository':{'full_name':'owner/repo'}, 'path':'.github/workflows/pages.yml'}
+        base = self.BASE
         with patch.object(restore, 'gh', side_effect=[
             {'workflow_runs':[dict(base,id=2),dict(base,id=1)]},
-            {'artifacts':[]}, {'artifacts':[{'name':'github-pages','expired':False}]}]):
+            {'artifacts':[]}, self.LIVE, {'jobs':[{'name':'deploy','conclusion':'success'}]}]):
             self.assertEqual(restore.select_run('owner/repo'), '1')
 
+    def test_red_run_with_a_live_deploy_is_newest_published_data(self):
+        # Run 3 deployed, then failed later (e.g. history push): it is still what is live.
+        # Run 2 uploaded an artifact but its deploy failed: never live, so never restored.
+        base = self.BASE
+        with patch.object(restore, 'gh', side_effect=[
+            {'workflow_runs':[dict(base,id=4,conclusion='cancelled'), dict(base,id=3,conclusion='failure'),
+                              dict(base,id=2,conclusion='failure'), dict(base,id=1)]},
+            self.LIVE, {'jobs':[{'name':'deploy','conclusion':'success'},{'name':'history','conclusion':'failure'}]}]):
+            self.assertEqual(restore.select_run('owner/repo'), '3')
+        with patch.object(restore, 'gh', side_effect=[
+            {'workflow_runs':[dict(base,id=2,conclusion='failure'), dict(base,id=1)]},
+            self.LIVE, {'jobs':[{'name':'deploy','conclusion':'failure'}]},
+            self.LIVE, {'jobs':[{'name':'deploy','conclusion':'success'}]}]):
+            self.assertEqual(restore.select_run('owner/repo'), '1')
+
+    def test_rollback_floor_is_what_visitors_see_not_what_was_restored(self):
+        def site(asof):
+            return io.BytesIO(json.dumps({'asof': asof}).encode())
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / 'out'
+            with patch.dict('os.environ', {'GITHUB_OUTPUT': str(output)}), \
+                    patch.object(restore, 'urlopen', side_effect=[site('2026-12-08'), site('2026-12-09')]):
+                restore.write_output('2026-12-08')
+            self.assertEqual(output.read_text(), 'asof=2026-12-09\n')
+            output.unlink()
+            # Both sites unreachable: fall back to the restored date rather than blocking.
+            with patch.dict('os.environ', {'GITHUB_OUTPUT': str(output)}), \
+                    patch.object(restore, 'urlopen', side_effect=OSError('offline')):
+                restore.write_output('2026-12-08')
+            self.assertEqual(output.read_text(), 'asof=2026-12-08\n')
+
     def test_expired_artifacts_allow_verified_live_mirror_fallback(self):
-        base = {'head_branch':'main', 'head_repository':{'full_name':'owner/repo'}, 'path':'.github/workflows/pages.yml', 'id':1}
+        base = dict(self.BASE, id=1)
         with patch.object(restore, 'gh', side_effect=[{'workflow_runs':[base]},
                 {'artifacts':[{'name':'github-pages','expired':True}]}]):
             self.assertIsNone(restore.select_run('owner/repo'))
