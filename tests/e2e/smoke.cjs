@@ -157,6 +157,17 @@ await step('VIX watch tab renders and keeps status in the browser', async () => 
   await close();
 });
 
+await step('phone: stock table keeps every column, including the ticker', async () => {
+  const { page, errors, close } = await open(browser, current, { phone: true });
+  await page.click('[data-view="stocks"]');
+  await page.waitForSelector('#stockRows tr', { timeout: 10000 });
+  const hidden = await page.$$eval('#stockTable thead th', t => t.filter(th => getComputedStyle(th).display === 'none').length);
+  assert.equal(hidden, 0, 'stock columns hidden on phone');
+  assert.notEqual((await page.textContent('#stockRows tr:first-child td:nth-child(2)')).trim(), '');
+  assert.deepEqual(errors, []);
+  await close();
+});
+
 await step('phone: VIX watch has no sideways page scroll', async () => {
   const { page, errors, close } = await open(browser, current, { phone: true });
   await page.click('[data-view="vix"]');

@@ -46,3 +46,10 @@
   .stock-button{padding:8px 12px;font-size:.85rem}
   #stocksView{margin-top:16px}
 }
+
+/* Keep the ticker (not the star) pinned while the stock table scrolls sideways. */
+#stockTable :is(th,td):first-child{position:static;box-shadow:none}
+#stockTable :is(th,td):nth-child(2){position:sticky;left:0;z-index:1;background:var(--panel);box-shadow:1px 0 0 var(--line-soft)}
+#stockTable thead th:nth-child(2){z-index:3;background:var(--panel-2)}
+#stockRows tr:hover td:nth-child(2){background:var(--hover)}
+@media(max-width:760px){#stockTable td:nth-child(2) small{max-width:110px}}

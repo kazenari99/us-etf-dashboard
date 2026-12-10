@@ -241,7 +241,7 @@ function hideTip(){$('#tooltip').style.display='none';}
 function bind(){
   $('#searchInput').addEventListener('input',e=>{state.query=e.target.value.trim().toLowerCase();applyFilters();});
   $('#groupSelect').addEventListener('change',e=>{state.group=e.target.value;applyFilters();});
-  $('#colToggle').addEventListener('click',e=>{const on=$('.table-wrap').classList.toggle('all-cols');e.currentTarget.setAttribute('aria-pressed',String(on));e.currentTarget.textContent=on?'只看主要列':'显示全部列';});
+  $('#colToggle').addEventListener('click',e=>{const on=$('#etfTableWrap').classList.toggle('all-cols');e.currentTarget.setAttribute('aria-pressed',String(on));e.currentTarget.textContent=on?'只看主要列':'显示全部列';});
   document.querySelectorAll('#setupFilter button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('#setupFilter button').forEach(x=>x.classList.remove('active'));b.classList.add('active');state.setup=b.dataset.setup;applyFilters();}));
   document.querySelectorAll('#etfView th[data-sort]').forEach(th=>th.addEventListener('click',()=>{const key=th.dataset.sort;state.sortDir=state.sortKey===key?-state.sortDir:(['ticker','group','setup','rank_risk'].includes(key)?1:-1);state.sortKey=key;applyFilters();}));
   $('#drawerClose').addEventListener('click',closeDrawer);$('#drawerBackdrop').addEventListener('click',closeDrawer);addEventListener('keydown',e=>{if(e.key==='Escape')closeDrawer();});
