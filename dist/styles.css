@@ -317,10 +317,10 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
   /* Phone: one swipeable row of setup cards instead of a tall stack. */
   .opportunity-grid { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 84%; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 6px; }
   .opportunity-grid > * { scroll-snap-align: start; }
-  /* Phone: ticker, score, 5-day rank change and setup unless all columns are requested. */
+  /* Phone, ETF table only: ticker, score, 5-day rank change and setup unless all columns are requested. */
   .col-toggle { display: inline-block; }
-  .table-wrap:not(.all-cols) table { min-width: 0; }
-  .table-wrap:not(.all-cols) :is(th,td):is(:nth-child(2),:nth-child(3),:nth-child(4),:nth-child(5),:nth-child(6),:nth-child(7),:nth-child(8),:nth-child(11),:nth-child(12)) { display: none; }
+  #etfTableWrap:not(.all-cols) table { min-width: 0; }
+  #etfTableWrap:not(.all-cols) :is(th,td):is(:nth-child(2),:nth-child(3),:nth-child(4),:nth-child(5),:nth-child(6),:nth-child(7),:nth-child(8),:nth-child(11),:nth-child(12)) { display: none; }
   .column-help dl { grid-template-columns: 1fr; gap: 2px; }
   .column-help dd { margin-bottom: 6px; }
 }
