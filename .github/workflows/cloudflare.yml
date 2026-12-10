@@ -22,7 +22,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   source:
-    if: ${{ github.event_name == 'workflow_dispatch' || (vars.CLOUDFLARE_ENABLED == 'true' && github.event.workflow_run.conclusion == 'success') }}
+    if: ${{ github.event_name == 'workflow_dispatch' || (vars.CLOUDFLARE_ENABLED == 'true' && contains(fromJSON('["success","failure"]'), github.event.workflow_run.conclusion)) }}
     runs-on: ubuntu-latest
     outputs:
       ready: ${{ steps.source.outputs.ready }}
@@ -39,7 +39,10 @@ jobs:
             echo 'ready=true' >> "$GITHUB_OUTPUT"
           else
             count=$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID/artifacts" --jq '[.artifacts[] | select(.name == "github-pages" and .expired == false)] | length')
-            if [ "$count" -gt 0 ]; then echo 'ready=true' >> "$GITHUB_OUTPUT"; else echo 'ready=false' >> "$GITHUB_OUTPUT"; fi
+            # A run can fail after a successful Pages deploy (e.g. a failed ETF refresh that
+            # still published VIX and stocks); mirror exactly what GitHub Pages now serves.
+            deployed=$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID/jobs" --jq '[.jobs[] | select(.name == "deploy" and .conclusion == "success")] | length')
+            if [ "$count" -gt 0 ] && [ "$deployed" -gt 0 ]; then echo 'ready=true' >> "$GITHUB_OUTPUT"; else echo 'ready=false' >> "$GITHUB_OUTPUT"; fi
           fi
   publish:
     needs: source

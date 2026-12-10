@@ -68,6 +68,7 @@ jobs:
     outputs:
       etf_published: ${{ steps.etf.outputs.published }}
       etf_asof: ${{ steps.etf.outputs.asof }}
+      etf_outcome: ${{ steps.etf.outcome }}
     environment:
       name: github-pages
       url: ${{ steps.deploy_retry.outputs.page_url || steps.deploy_first.outputs.page_url }}
@@ -90,6 +91,9 @@ jobs:
         run: python scripts/restore_published_data.py
       - name: Refresh complete US ETF universe
         id: etf
+        # An ETF failure must not hold back VIX, funds and stocks: restore already put the
+        # live ETF files in dist, so the rest publishes safely; the etf-status job fails the run.
+        continue-on-error: true
         env:
           # Opt-in whole-universe fallback when Yahoo fails; set only after the source parity check.
           FALLBACK_SOURCE: ${{ vars.FALLBACK_SOURCE }}
@@ -133,7 +137,7 @@ jobs:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
         run: python scripts/notify_vix.py
       - uses: actions/upload-artifact@v7
-        if: ${{ needs.calendar.outputs.stocks_only != 'true' && !inputs.use_committed_snapshot }}
+        if: ${{ steps.etf.outputs.published == 'true' }}
         with:
           name: us-etf-research-${{ github.run_id }}
           path: archive/
@@ -158,6 +162,16 @@ jobs:
         id: deploy_retry
         if: ${{ steps.deploy_first.outcome == 'failure' }}
         uses: actions/deploy-pages@v5
+  etf-status:
+    # Separate job so the deploy job itself stays green (Cloudflare mirrors green deploys)
+    # while a failed ETF refresh still fails the run and sends the usual alert.
+    needs: deploy
+    if: ${{ needs.deploy.outputs.etf_outcome == 'failure' }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo "::error title=ETF refresh failed::The live ETF snapshot was kept and VIX, funds and stocks were still published. See the deploy job's 'Refresh complete US ETF universe' step."
+          exit 1
   history:
     # Keep every published ETF session on the `data` branch; artifacts expire after 90 days.
     needs: deploy

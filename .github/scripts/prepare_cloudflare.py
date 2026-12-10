@@ -31,10 +31,16 @@ def main():
     if not run_id.isdigit():
         raise RuntimeError("Invalid source run ID")
     run = gh("api", f"repos/{repo}/actions/runs/{run_id}")
-    if (run["conclusion"] != "success" or run["head_branch"] != "main"
+    # The run may be red only because its ETF refresh failed after a good Pages deploy;
+    # what matters is that the deploy job (validation + publication) succeeded.
+    jobs = gh("api", f"repos/{repo}/actions/runs/{run_id}/jobs")["jobs"]
+    deployed = any(j["name"] == "deploy" and j["conclusion"] == "success" for j in jobs)
+    if (run["conclusion"] not in ("success", "failure") or not deployed
+            or run["head_branch"] != "main"
             or run["head_repository"]["full_name"] != repo
             or run["path"] != ".github/workflows/pages.yml"):
-        raise RuntimeError("Source must be a successful snapshot build from this repository's main branch")
+        raise RuntimeError("Source must be a snapshot build from this repository's main branch "
+                           "whose deploy job succeeded")
     artifact_dir = Path("cf-artifact")
     subprocess.run(["gh", "run", "download", run_id, "--repo", repo,
                     "--name", "github-pages", "--dir", str(artifact_dir)], check=True)
