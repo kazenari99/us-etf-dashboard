@@ -30,7 +30,7 @@
 .stock-dialog [data-close]{float:right}.stock-price{font-size:2rem;margin:15px 0}.stock-price small{font-size:1rem;color:var(--muted)}
 .stock-check{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:10px 0;font-size:.85rem}
 @media(max-width:1100px){.stock-controls{grid-template-columns:1fr 1fr 1fr}.stock-controls .search-box{grid-column:span 3}.stock-summary{flex-wrap:wrap}}
-@media(max-width:600px){.stock-controls{grid-template-columns:1fr 1fr}.stock-controls .search-box{grid-column:span 2}.view-tabs button{padding:12px 15px}.stock-controls .select-wrap{flex-direction:column;align-items:stretch}.stock-lenses button{font-size:.75rem}}
+@media(max-width:600px){.stock-controls{grid-template-columns:1fr 1fr}.stock-controls .search-box{grid-column:span 2}.stock-controls .select-wrap{flex-direction:column;align-items:stretch}.stock-lenses button{font-size:.75rem}}
 
 #stockRows tr[data-ticker]{cursor:pointer}
 .stock-ticker:hover{color:var(--green)}
@@ -38,3 +38,11 @@
 
 #stockTable{min-width:1220px}
 #stockTable .stock-sector{white-space:normal;min-width:120px;max-width:180px;color:var(--muted);font-size:.78rem}
+
+/* Phone: stock lenses as one swipeable pill row, like the ETF setup filters. */
+@media(max-width:760px){
+  .stock-lenses{flex-wrap:nowrap;padding:0;margin:14px 0 10px}
+  .stock-lenses button{min-height:32px;height:32px;padding:0 12px;font-size:.8rem}
+  .stock-button{padding:8px 12px;font-size:.85rem}
+  #stocksView{margin-top:16px}
+}
