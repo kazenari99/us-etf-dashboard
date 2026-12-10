@@ -3,7 +3,7 @@
   "transport": "yfinance",
   "adjustment": "Yahoo dividend and split adjusted OHLC (auto_adjust=True)",
   "asof": "2026-12-09",
-  "generated_at": "2026-12-10T06:02:13.914892+00:00",
+  "generated_at": "2026-12-10T14:58:04.437003+00:00",
   "count": 80,
   "expected_count": 80,
   "universe": [
@@ -88,7 +88,7 @@
     "XOP",
     "XRT"
   ],
-  "sha256": "59544fd597017031710d366ac84477991d884b34ab446a7435dcf536d174350f",
+  "sha256": "7b12639fc7332724599fa4d656e0a5a0563913a2123e367a67e40d501a9c65ce",
   "benchmark": "SPY",
   "model": "Hermes 20/60/120 v1"
 }
