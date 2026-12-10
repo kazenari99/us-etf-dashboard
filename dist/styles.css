@@ -103,7 +103,7 @@
 }
 
 * { box-sizing: border-box; }
-html { background: var(--bg); }
+html { background: var(--bg); overflow-x: clip; }
 body {
   margin: 0;
   min-width: 320px;
@@ -350,4 +350,22 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
   .segmented::-webkit-scrollbar { display: none; }
   .segmented button { flex: 0 0 auto; min-width: 0; height: 34px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); }
   .segmented button.active { background: var(--text); color: var(--bg); border-color: var(--text); box-shadow: none; }
+}
+
+/* Phone typography: one step smaller overall. Form fields stay at 16px so iOS does not zoom on focus. */
+@media (max-width: 760px) {
+  html { font-size: 15px; }
+  body { font-size: 14.5px; }
+  .search-box input { font-size: 16px; }
+  input::placeholder { font-size: 14px; }
+  .brand { gap: 11px; }.brand-mark { width: 34px; height: 34px; padding: 8px; }.brand h1 { font-size: 1.12rem; }
+  .control-button { min-height: 34px; font-size: 13px; }.theme-toggle { width: 34px; }
+  .control-button svg { width: 15px; height: 15px; }
+  .view-tabs { gap: 0; margin: 14px 0 8px; }
+  .view-tabs button { flex: 1 1 0; min-width: 0; padding: 10px 2px; font-size: .86rem; white-space: nowrap; }
+  .refresh-note, .snapshot-status { font-size: .74rem; line-height: 1.6; }
+  h2 { font-size: 1.08rem; }
+  .eyebrow, .section-kicker { font-size: .64rem; letter-spacing: .1em; }
+  .kpi-label { letter-spacing: .02em; }
+  .kpi-card { min-height: 0; padding: 13px; }
 }
