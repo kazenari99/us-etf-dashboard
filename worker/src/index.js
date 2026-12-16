@@ -5,6 +5,7 @@
 // Same cron strings as .github/workflows/pages.yml, with the wall-clock time they mean.
 export const SCHEDULES = [
   { cron: '0 22 * * *', timeZone: 'UTC', hour: 22, minute: 0 },
+  { cron: '0 1 * * *', timeZone: 'UTC', hour: 1, minute: 0 },
   { cron: '0 6 * * *', timeZone: 'UTC', hour: 6, minute: 0 },
   { cron: '17 21 * * 1-5', timeZone: 'America/New_York', hour: 21, minute: 17, weekdays: true },
   { cron: '17 23 * * 1-5', timeZone: 'America/New_York', hour: 23, minute: 17, weekdays: true },
