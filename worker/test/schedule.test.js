@@ -7,6 +7,7 @@ const at = (iso) => dueSchedules(new Date(iso));
 test('ETF runs fire at 22:00 and 06:00 UTC every day', () => {
   assert.deepEqual(at('2026-11-22T22:00:00Z'), ['0 22 * * *']);
   assert.deepEqual(at('2026-11-23T06:00:00Z'), ['0 6 * * *']);
+  assert.deepEqual(at('2026-11-23T01:00:00Z'), ['0 1 * * *']);
   assert.deepEqual(at('2026-11-22T21:00:00Z'), []);
 });
 

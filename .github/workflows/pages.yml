@@ -24,6 +24,9 @@ on:
   schedule:
     # 07:00 Asia/Tokyo on the next calendar date; NYSE holiday gate below.
     - cron: '0 22 * * *'
+    # 10:00 Tokyo retry: Yahoo's first print is often unsettled at 07:00. Skipped when
+    # the 07:00 run already published the session (check_refresh_day.py).
+    - cron: '0 1 * * *'
     # A separate later ETF attempt at 15:00 Tokyo, after overnight Yahoo corrections.
     - cron: '0 6 * * *'
     # One hour after each upstream VCPScanner scheduled refresh.
