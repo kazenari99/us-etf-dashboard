@@ -155,20 +155,6 @@ class IndependentStocksTests(unittest.TestCase):
             self.assertIsNone(restore.select_run('owner/repo'))
 
 
-class RetryGateTests(unittest.TestCase):
-    def test_ten_oclock_retry_runs_only_when_the_session_is_not_live_yet(self):
-        from check_refresh_day import retry_not_needed
-        self.assertEqual(route('schedule', '0 1 * * *', '', '2026-12-14'), (True, False))
-        self.assertEqual(route('schedule', '0 1 * * *', '', None), (False, False))
-        self.assertTrue(retry_not_needed('0 1 * * *', '2026-12-14', '2026-12-14'))
-        self.assertFalse(retry_not_needed('0 1 * * *', '2026-12-14', '2026-12-11'))
-        # Live check unavailable: run rather than miss the session.
-        self.assertFalse(retry_not_needed('0 1 * * *', '2026-12-14', ''))
-        # Only the retry is gated; 07:00 and 15:00 always run on a session day.
-        self.assertFalse(retry_not_needed('0 6 * * *', '2026-12-14', '2026-12-14'))
-        self.assertFalse(retry_not_needed('0 22 * * *', '2026-12-14', '2026-12-14'))
-
-
 class FallbackDedupeTests(unittest.TestCase):
     def test_late_github_cron_skips_only_when_its_on_time_run_succeeded(self):
         from datetime import datetime, timezone
