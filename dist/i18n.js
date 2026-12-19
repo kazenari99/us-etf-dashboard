@@ -53,7 +53,7 @@
     ['快照日期或数量不一致','Snapshot date or record count mismatch','スナップショットの日付または件数が一致しません'],
     ['数据截止','Data through','データ基準日'],['日线','daily bars','日足'],['只完整','complete','件・完全'],['更新时间','Updated','更新日時'],['更新 ','Updated ','更新 '],['东京时间','Tokyo time (UTC+9)','東京時間（UTC+9）'],
     ['最近成功快照','Last successful snapshot','最終成功スナップショット'],
-    ['分红/拆股复权 · 美股交易日次日东京07:00起更新，Yahoo数据未定稿时10:00或15:00补抓','Dividend/split adjusted · updated from 07:00 Tokyo after each US trading day; retried at 10:00 or 15:00 if Yahoo has not settled the bar','配当・株式分割調整済み・米国取引日の翌日東京07:00から更新（Yahooのデータ未確定時は10:00または15:00に再取得）'],['本地快照','Imported local snapshot','ローカル取込スナップショット'],
+    ['分红/拆股复权 · 美股交易日次日东京07:00起更新，Yahoo数据未定稿时15:00补抓','Dividend/split adjusted · updated from 07:00 Tokyo after each US trading day; retried at 15:00 if Yahoo has not settled the bar','配当・株式分割調整済み・米国取引日の翌日東京07:00から更新（Yahooのデータ未確定時は15:00に再取得）'],['本地快照','Imported local snapshot','ローカル取込スナップショット'],
     ['已超过4天未更新，请查看运行记录','No update for over 4 days. Check the run history.','4日以上更新されていません。実行履歴を確認してください。'],['数据载入失败','Unable to load data','データを読み込めませんでした'],
     ['基金介绍与持仓','Fund profile and holdings','ファンド概要と保有銘柄'],['暂无可核验资料。','No verifiable information available.','確認可能な情報がありません。'],['正在读取基金资料…','Loading fund information…','ファンド情報を読み込み中…'],
     ['本次获取未成功，保留此前资料','Refresh failed; previously retrieved information retained','取得に失敗したため、以前の情報を表示しています'],['来源标注日期','Source-reported date','情報元の記載日'],
