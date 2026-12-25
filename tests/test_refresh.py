@@ -7,7 +7,7 @@ import numpy as np
 import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
 import refresh_snapshot as refresh
-from momentum import metrics
+from momentum import m13612w, metrics, quadrant, rotation
 
 class RefreshTests(unittest.TestCase):
     def test_holiday_weekend_dst_and_early_close(self):
@@ -171,6 +171,60 @@ class RefreshTests(unittest.TestCase):
         self.assertEqual(ctx['peers']['SPY'][0][0], 'QQQ')
         self.assertGreaterEqual(ctx['peers']['SPY'][0][1], refresh.PEER_CORR)
         self.assertNotIn('TLT', ctx['peers'])
+
+    def frames_from(self, closes):
+        n = len(next(iter(closes.values())))
+        return {t: pd.DataFrame({'time_key': pd.bdate_range('2025-01-01', periods=n), 'open': c,
+                                 'high': c * 1.01, 'low': c * 0.99, 'close': c, 'volume': 1e6})
+                for t, c in closes.items()}
+
+    def test_13612w_weights_recent_months_and_needs_a_year(self):
+        close = pd.Series(np.linspace(100, 200, 260))
+        r = {m: close.iloc[-1] / close.iloc[-1 - 21 * m] - 1 for m in (1, 3, 6, 12)}
+        self.assertAlmostEqual(m13612w(close), (12 * r[1] + 4 * r[3] + 2 * r[6] + r[12]) / 4)
+        self.assertTrue(np.isnan(m13612w(close.iloc[-200:])))
+
+    def test_rotation_quadrants_follow_relative_trend_and_its_direction(self):
+        spy = np.full(200, 100.0)
+        up = 100 * np.exp(0.4 * np.linspace(0, 1, 200) ** 2)    # relative uptrend that keeps accelerating
+        fading = np.concatenate([np.linspace(100, 140, 185), np.linspace(140, 138, 15)])  # high but rolling over
+        down = 100 * np.exp(-0.4 * np.linspace(0, 1, 200) ** 2)
+        rebound = np.concatenate([np.linspace(140, 100, 192), np.linspace(100, 102, 8)])  # low but turning up
+        result = metrics(self.frames_from({'SPY': spy, 'QQQ': up, 'XLE': fading, 'TLT': down, 'GLD': rebound}))
+        quad = result.set_index('ticker')['rot_quadrant']
+        self.assertEqual(quad['QQQ'], 'Leading')
+        self.assertEqual(quad['XLE'], 'Weakening')
+        self.assertEqual(quad['TLT'], 'Lagging')
+        self.assertEqual(quad['GLD'], 'Improving')
+        self.assertEqual(quad['SPY'], 'Benchmark')
+        x, y = rotation(pd.Series(up), pd.Series(spy))
+        self.assertAlmostEqual(float(x.iloc[-1]), 100 * (up[-1] / up[-50:].mean() - 1))
+        self.assertAlmostEqual(float(y.iloc[-1]), float(x.iloc[-1] - x.iloc[-11]))
+        self.assertEqual(quadrant(float('nan'), 1.0), '')
+
+    def test_absolute_momentum_hurdle_is_bil(self):
+        n = 260
+        closes = {'SPY': 100 * np.exp(np.linspace(0, 0.10, n)),   # beats a 4% T-bill
+                  'BIL': 100 * np.exp(np.linspace(0, 0.04, n)),
+                  'AGG': 100 * np.exp(np.linspace(0, 0.02, n))}   # positive but below T-bills
+        result = metrics(self.frames_from(closes)).set_index('ticker')
+        self.assertTrue(result.at['SPY', 'beats_cash'])
+        self.assertFalse(result.at['AGG', 'beats_cash'])
+        self.assertGreater(result.at['AGG', 'm13612w'], 0)
+
+    def test_market_context_canary_cash_count_and_rotation_trail(self):
+        n = 260
+        closes = {'SPY': 100 * np.exp(np.linspace(0, 0.10, n)), 'BIL': 100 * np.exp(np.linspace(0, 0.04, n)),
+                  'EEM': 100 * np.exp(np.linspace(0, -0.05, n)), 'AGG': 100 * np.exp(np.linspace(0, 0.02, n)),
+                  'QQQ': 100 * np.exp(np.linspace(0, 0.30, n))}
+        ctx = refresh.market_context(self.frames_from(closes))
+        self.assertEqual(ctx['regime']['canary']['bad'], 1)          # EEM negative, AGG positive
+        self.assertEqual(ctx['regime']['beats_cash'], 2)             # SPY and QQQ
+        self.assertNotIn('SPY', ctx['rotation'])
+        self.assertEqual(len(ctx['rotation']['QQQ']), len(refresh.ROT_TAIL))
+        x, y = rotation(pd.Series(closes['QQQ']), pd.Series(closes['SPY']))
+        self.assertEqual(ctx['rotation']['QQQ'][-1], [round(float(x.iloc[-1]), 2), round(float(y.iloc[-1]), 2)])
+        self.assertEqual(ctx['rotation']['QQQ'][0][0], round(float(x.iloc[-21]), 2))
 
     def test_original_model_parity(self):
         fixture = json.loads((Path(__file__).parent / 'fixtures/us_model_parity.json').read_text())

@@ -13,7 +13,7 @@ import pandas as pd
 import pandas_market_calendars as mcal
 import yfinance as yf
 
-from momentum import LONG_BARS, UNIVERSE, metrics
+from momentum import CANARY, CASH, LONG_BARS, UNIVERSE, m13612w, metrics, rotation
 from sources import FETCHERS, SOURCES
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -172,6 +172,7 @@ def score_history(frames, sessions, n=HISTORY_SESSIONS):
 
 PEER_CORR = 0.90       # daily-return correlation that marks two ETFs as near-duplicates
 PEER_WINDOW = 120      # sessions of daily returns used for correlation
+ROT_TAIL = (20, 15, 10, 5, 0)   # sessions back for the weekly rotation trail, oldest first
 
 
 def market_context(frames):
@@ -186,6 +187,20 @@ def market_context(frames):
         'above_sma50': int((last > sma50).sum()),
         'total': int(len(last)),
     }
+    fast = {t: m13612w(close[t]) for t in close}
+    hurdle = fast.get(CASH, 0.0)
+    regime['beats_cash'] = int(sum(v > hurdle for t, v in fast.items() if t != CASH and np.isfinite(v)))
+    canary = {t: round(float(fast[t]), 4) for t in CANARY if t in fast and np.isfinite(fast[t])}
+    if len(canary) == len(CANARY):
+        regime['canary'] = {**canary, 'bad': int(sum(v < 0 for v in canary.values()))}
+    rotation_tails = {}
+    for t in sorted(frames):
+        if t == 'SPY':
+            continue
+        x, y = rotation(close[t], close['SPY'])
+        points = [[round(float(x.iloc[-1 - k]), 2), round(float(y.iloc[-1 - k]), 2)] for k in ROT_TAIL]
+        if all(np.isfinite(v) for point in points for v in point):
+            rotation_tails[t] = points
     corr = close.pct_change().iloc[-PEER_WINDOW:].corr()
     peers = {}
     for t in sorted(frames):
@@ -193,7 +208,7 @@ def market_context(frames):
         top = row[row >= PEER_CORR].sort_values(ascending=False).head(3)
         if len(top):
             peers[t] = [[p, round(float(c), 2)] for p, c in top.items()]
-    return {'regime': regime, 'peers': peers}
+    return {'regime': regime, 'peers': peers, 'rotation': rotation_tails}
 
 
 def publish_snapshot(frames, sessions, source=None):
