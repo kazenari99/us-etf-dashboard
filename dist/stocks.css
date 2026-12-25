@@ -1,55 +1,53 @@
-[hidden]{display:none!important}
-.view-tabs{display:flex;gap:6px;border-bottom:1px solid var(--line);margin:20px 0 10px}
-.view-tabs button{padding:13px 22px;border:0;border-bottom:2px solid transparent;background:transparent;color:var(--muted);cursor:pointer;font-weight:650}
-.view-tabs button.active{color:var(--text);border-color:var(--accent)}
-.refresh-note{color:var(--muted);font-size:.78rem;margin:12px 0;line-height:1.7}
-#stocksView{margin-top:25px}
-.stock-lenses{gap:6px;flex-wrap:wrap;padding:10px;margin:20px 0 12px}
-.stock-lenses button{padding:8px 16px;min-height:36px;border-radius:999px}
-.stock-lenses button.active{background:var(--accent-soft);color:var(--accent-text);box-shadow:inset 0 0 0 1px var(--accent)}
-.stock-controls{display:grid;grid-template-columns:minmax(200px,1fr) 145px 190px 160px auto;gap:10px;align-items:center}
-.stock-controls .select-wrap{height:auto;min-height:46px;flex-wrap:wrap;padding:6px 10px;gap:3px;font-size:.72rem}
-.stock-controls select{min-width:65px;padding:4px}
-.stock-button{background:var(--panel-2);border:1px solid var(--line);border-radius:8px;padding:10px 15px;cursor:pointer}
-.stock-button:disabled{opacity:.4;cursor:default}
-.stock-summary{display:flex;justify-content:space-between;gap:15px;color:var(--muted);font-size:.8rem;margin:18px 0 12px}
-#stockCount{color:var(--accent-text);font-weight:650}
-#stockTable{min-width:1050px}
-#stockTable td{font-variant-numeric:tabular-nums;white-space:nowrap}
-#stockTable th button{font-size:inherit;text-transform:inherit;background:none;border:0;color:inherit;cursor:pointer;padding:0;text-align:inherit}
-#stockTable th[aria-sort]:not([aria-sort=none]){color:var(--green)}
-#stockTable td small{display:block;color:var(--muted);font-size:.7rem;max-width:210px;overflow:hidden;text-overflow:ellipsis;margin-top:3px}
-.stock-star,.stock-ticker{background:none;border:0;cursor:pointer;padding:4px 0}
-.stock-star{color:var(--faint);font-size:19px}.stock-star.selected{color:var(--amber)}
-.stock-ticker{color:var(--text);text-decoration:none;font-weight:750;font-size:.9rem;letter-spacing:.02em}
-.stock-up{color:var(--green)}.stock-down{color:var(--red)}.stock-rs{color:var(--accent-text);font-weight:700}
-.stock-link{color:var(--muted);text-decoration:none;font-size:.78rem;border-bottom:1px solid var(--line);padding-bottom:2px}.stock-link:hover{color:var(--green)}
-.stock-meter{display:block;width:80px;background:var(--line);height:3px;margin-bottom:5px;border-radius:4px}.stock-meter i{display:block;height:100%;background:var(--accent);border-radius:4px}
-.stock-dialog{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:var(--radius);padding:28px;width:min(520px,calc(100% - 30px));max-height:90vh;overflow:auto;box-shadow:var(--shadow-md)}
-.stock-dialog::backdrop{background:var(--scrim);backdrop-filter:blur(4px)}
-.stock-dialog [data-close]{float:right}.stock-price{font-size:2rem;margin:15px 0}.stock-price small{font-size:1rem;color:var(--muted)}
-.stock-check{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:10px 0;font-size:.85rem}
-@media(max-width:1100px){.stock-controls{grid-template-columns:1fr 1fr 1fr}.stock-controls .search-box{grid-column:span 3}.stock-summary{flex-wrap:wrap}}
-@media(max-width:600px){.stock-controls{grid-template-columns:1fr 1fr}.stock-controls .search-box{grid-column:span 2}.stock-controls .select-wrap{flex-direction:column;align-items:stretch}.stock-lenses button{font-size:.75rem}}
-
-#stockRows tr[data-ticker]{cursor:pointer}
-.stock-ticker:hover{color:var(--green)}
-.stock-ticker:focus-visible{outline:2px solid var(--green);outline-offset:4px}
-
-#stockTable{min-width:1220px}
-#stockTable .stock-sector{white-space:normal;min-width:120px;max-width:180px;color:var(--muted);font-size:.78rem}
-
-/* Phone: stock lenses as one swipeable pill row, like the ETF setup filters. */
-@media(max-width:760px){
-  .stock-lenses{flex-wrap:nowrap;padding:0;margin:14px 0 10px}
-  .stock-lenses button{min-height:32px;height:32px;padding:0 12px;font-size:.8rem}
-  .stock-button{padding:8px 12px;font-size:.85rem}
-  #stocksView{margin-top:16px}
-}
-
+/* Stock screener view. Shares tokens and controls with styles.css. */
+[hidden] { display: none !important; }
+#stocksView { padding-top: 26px; }
+.refresh-note { max-width: 88ch; margin: 10px 0; color: var(--muted); font-size: .83rem; }
+.stock-lenses { flex-wrap: wrap; margin: 18px 0 12px; }
+.stock-controls { display: grid; grid-template-columns: minmax(200px, 1fr) auto auto auto auto; gap: 10px; align-items: center; }
+.stock-button { height: 42px; padding: 0 16px; border: 1px solid var(--line-strong); border-radius: var(--radius); background: transparent; color: var(--text); cursor: pointer; }
+.stock-button:hover { background: var(--panel); }
+.stock-button:disabled { opacity: .4; cursor: default; }
+.stock-summary { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; margin: 20px 0 10px; color: var(--muted); font-size: .87rem; }
+#stockCount { color: var(--text); font-weight: 600; }
+#stockTable { min-width: 1160px; }
+#stockTable td { font-variant-numeric: tabular-nums; }
+#stockTable th button { padding: 0; border: 0; background: none; color: inherit; font-size: inherit; font-weight: inherit; text-align: inherit; cursor: pointer; }
+#stockTable th[aria-sort]:not([aria-sort="none"]) { color: var(--accent-text); }
+#stockTable td small { display: block; overflow: hidden; max-width: 210px; color: var(--muted); font-size: .8rem; text-overflow: ellipsis; }
+#stockTable .stock-sector { min-width: 120px; max-width: 180px; color: var(--muted); white-space: normal; }
+#stockRows tr[data-ticker] { cursor: pointer; }
+.stock-star, .stock-ticker { padding: 2px 0; border: 0; background: none; cursor: pointer; }
+.stock-star { color: var(--faint); font-size: 1.15rem; }
+.stock-star.selected { color: var(--accent); }
+.stock-ticker { color: var(--text); text-decoration: none; }
+.stock-ticker:hover { color: var(--accent-text); }
+.stock-up { color: var(--green); }
+.stock-down { color: var(--red); }
+.stock-rs { font-weight: 600; }
+.stock-link { color: var(--accent-text); font-size: .87rem; text-underline-offset: 3px; }
+.stock-link:hover { color: var(--accent-text); }
+.stock-meter { display: block; width: 80px; height: 4px; margin-bottom: 4px; background: var(--track); }
+.stock-meter i { display: block; height: 100%; background: var(--accent); }
+.stock-dialog { width: min(520px, calc(100% - 30px)); max-height: 90vh; padding: 28px; overflow: auto; border: 0; border-radius: var(--radius); background: var(--panel); box-shadow: var(--shadow-md); color: var(--text); }
+.stock-dialog::backdrop { background: var(--scrim); }
+.stock-dialog [data-close] { float: right; }
+.stock-price { margin: 14px 0; font-size: 2rem; }
+.stock-price small { color: var(--muted); font-size: 1rem; }
+.stock-check { display: flex; justify-content: space-between; padding: 9px 0; border-bottom: 1px solid var(--line-soft); }
 /* Keep the ticker (not the star) pinned while the stock table scrolls sideways. */
-#stockTable :is(th,td):first-child{position:static;box-shadow:none}
-#stockTable :is(th,td):nth-child(2){position:sticky;left:0;z-index:1;background:var(--panel);box-shadow:1px 0 0 var(--line-soft)}
-#stockTable thead th:nth-child(2){z-index:3;background:var(--panel-2)}
-#stockRows tr:hover td:nth-child(2){background:var(--hover)}
-@media(max-width:760px){#stockTable td:nth-child(2) small{max-width:110px}}
+#stockTable :is(th, td):first-child { position: static; width: 58px; }
+#stockTable :is(th, td):nth-child(2) { position: sticky; z-index: 1; left: 0; background: var(--panel); }
+#stockTable thead th:nth-child(2) { z-index: 3; background: var(--panel-2); }
+#stockRows tr:hover td:nth-child(2) { background: var(--hover); }
+@media (max-width: 1100px) {
+  .stock-controls { grid-template-columns: 1fr 1fr 1fr; }
+  .stock-controls .search-box { grid-column: span 3; }
+}
+@media (max-width: 760px) {
+  #stocksView { padding-top: 16px; }
+  /* Lenses: one swipeable row, like the ETF setup filters. */
+  .stock-lenses { display: flex; flex-wrap: nowrap; margin: 14px -16px 10px; }
+  .stock-controls { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .stock-controls .search-box { grid-column: span 2; }
+  #stockTable td:nth-child(2) small { max-width: 110px; }
+}

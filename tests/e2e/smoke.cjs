@@ -129,11 +129,15 @@ await step('phone: four key columns, toggle shows all, no sideways page scroll',
 await step('rotation map toggle, group strip filter and regime signals', async () => {
   const { page, errors, close } = await open(browser, current);
   assert.ok(await page.isVisible('#mapToggle'));
-  assert.equal(await page.$$eval('#scatterChart .rot-dot', d => d.length), 0);
-  await page.click('#mapToggle [data-map="rotation"]');
   const dots = await page.$$eval('#scatterChart .rot-dot', d => d.length);
   assert.ok(dots > 0 && dots < 80, `rotation dots ${dots}`);          // SPY is the origin, not a dot
-  assert.ok(await page.$$eval('#scatterChart .rot-tail', t => t.length) > 0);
+  const tails = await page.$$eval('#scatterChart .rot-tail', t => t.length);
+  assert.ok(tails > 0 && tails <= 5, `trails ${tails}`);
+  // Any dot shows its own trail on focus, and drops it again.
+  await page.focus('#scatterChart .rot-dot:not(.named)');
+  assert.equal(await page.$$eval('#scatterChart .rot-tail', t => t.length), tails + 1);
+  await page.focus('#searchInput');
+  assert.equal(await page.$$eval('#scatterChart .rot-tail', t => t.length), tails);
   assert.equal(await page.getAttribute('#mapToggle [data-map="rotation"]', 'aria-pressed'), 'true');
   assert.ok((await page.textContent('#regimeSignals')).includes('EEM'));
   const groups = await page.$$eval('#groupStrip button.group-row', r => r.map(x => x.dataset.group));
@@ -144,8 +148,11 @@ await step('rotation map toggle, group strip filter and regime signals', async (
   assert.ok(shown > 0 && shown < 80);
   await page.click(`#groupStrip [data-group="${groups[0]}"]`);
   assert.equal(await page.inputValue('#groupSelect'), 'all');
+  await page.click('#mapToggle [data-map="return"]');
+  assert.equal(await page.$$eval('#scatterChart .rot-dot', d => d.length), 0);
   await page.reload(); await page.waitForSelector('#tableBody tr');
-  assert.ok(await page.$$eval('#scatterChart .rot-dot', d => d.length) > 0, 'rotation view is remembered');
+  assert.equal(await page.$$eval('#scatterChart .rot-dot', d => d.length), 0, 'return view is remembered');
+  assert.ok(await page.evaluate(() => ['16px "Hanken Grotesk"', '16px "Source Serif 4"'].every(f => document.fonts.check(f))), 'self-hosted typeface loads');
   assert.deepEqual(errors, []);
   await close();
 });

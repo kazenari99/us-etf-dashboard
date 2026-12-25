@@ -1,5 +1,5 @@
-const state = { history: null, data: [], filtered: [], sortKey: 'score', sortDir: -1, selected: null, setup: 'all', group: 'all', query: '', mapView: 'return' };
-try { if(localStorage.getItem('orbit-map-view')==='rotation') state.mapView='rotation'; } catch {}
+const state = { history: null, data: [], filtered: [], sortKey: 'score', sortDir: -1, selected: null, setup: 'all', group: 'all', query: '', mapView: 'rotation' };
+try { if(localStorage.getItem('orbit-map-view')==='return') state.mapView='return'; } catch {}
 const $ = (s) => document.querySelector(s);
 const svgNS = 'http://www.w3.org/2000/svg';
 const groupNames = { Broad:'宽基', Sector:'行业板块', Industry:'细分行业', Thematic:'主题', Resources:'资源股', Commodity:'商品与另类', RealAsset:'实物资产', Factor:'因子', Bond:'债券', International:'国际市场' };
@@ -124,15 +124,12 @@ const statusClass = s => s==='Momentum'?'momentum':(s.includes('wait')||s==='Pul
 
 function renderKPIs(){
   const d=state.data, n=d.length;
-  const cards=[
-    ['扫描范围',n,'只 ETF','非杠杆代表性资产'],
-    ['20日上涨',d.filter(x=>x.r20>0).length,`/ ${n}`,`${Math.round(d.filter(x=>x.r20>0).length/n*100)}% 短线宽度`],
-    ['60日上涨',d.filter(x=>x.r60>0).length,`/ ${n}`,`${Math.round(d.filter(x=>x.r60>0).length/n*100)}% 中期宽度`],
-    ['多头排列',d.filter(x=>x.trend_aligned==='True').length,`/ ${n}`,'Close > 20EMA > 50MA > 120MA']
+  const share=(label,k,foot='')=>({label,k,foot,w:n?k/n*100:0});
+  const cells=[
+    ...[20,60,120].map(p=>share(`${p}日上涨`,d.filter(x=>x[`r${p}`]>0).length)),
+    share('多头排列',d.filter(x=>x.trend_aligned==='True').length,'Close > 20EMA > 50MA > 120MA')
   ];
-  $('#kpiGrid').innerHTML=cards.map(c=>`<article class="kpi-card"><p class="kpi-label">${c[0]}</p><div class="kpi-value">${c[1]} <small>${c[2]}</small></div><p class="kpi-foot">${c[3]}</p></article>`).join('');
-  const periods=[20,60,120];
-  $('#breadthBars').innerHTML=periods.map(p=>{const v=d.filter(x=>x[`r${p}`]>0).length/n*100;return `<div class="breadth-item"><span>${p}D</span><div class="breadth-track"><div class="breadth-fill" style="width:${v}%"></div></div><b>${Math.round(v)}%</b></div>`}).join('');
+  $('#kpiGrid').innerHTML=cells.map(c=>`<div class="readout-cell"${c.foot?` title="${c.foot}"`:''}><span class="readout-label">${c.label}</span><span class="readout-value">${c.k}<small>/${n}</small></span><span class="readout-bar"><i style="width:${c.w.toFixed(1)}%"></i></span></div>`).join('');
   const b20=d.filter(x=>x.r20>0).length/n, b120=d.filter(x=>x.r120>0).length/n;
   const ctx=state.history&&state.history.regime;
   let title=b120>.65&&b20<.4?'长趋势仍在，短线动量收缩':b20>.6?'短线动量扩散':'轮动为主';
@@ -140,18 +137,16 @@ function renderKPIs(){
   if(ctx){
     const up=ctx.spy_vs_sma200>0, wide=ctx.above_sma200/ctx.total;
     title=up&&wide>=.6?'趋势向上，参与面广':up?'大盘在长期均线上方，但参与面偏窄':wide<.4?'大盘跌破长期均线，防守为主':'多空分歧，趋势不明';
-    copy=`SPY 较200日均线 ${pct(ctx.spy_vs_sma200)} · ${ctx.above_sma200}/${ctx.total} 站上200日均线 · ${ctx.above_sma50}/${ctx.total} 站上50日均线。 `+copy;
+    copy=`SPY 较200日均线 ${pct(ctx.spy_vs_sma200)}，${ctx.above_sma200}/${ctx.total} 站上200日均线，${ctx.above_sma50}/${ctx.total} 站上50日均线。`+copy;
   }
   $('#regimeTitle').textContent=title;
   $('#regimeCopy').textContent=copy;
   const chips=[];
   if(ctx&&ctx.canary){
     const c=ctx.canary, mode=c.bad===0?['进攻','positive']:c.bad===1?['半防守','wait']:['防守','negative'];
-    chips.push(`<span class="signal-chip ${mode[1]}" title="Keller DAA：EEM与AGG的13612W动量">金丝雀 EEM ${pct(c.EEM)} · AGG ${pct(c.AGG)} · ${c.bad}/2 动量为负 → ${mode[0]}</span>`);
+    chips.push(`<span class="signal-chip ${mode[1]}" title="Keller DAA：EEM与AGG的13612W动量">金丝雀：${mode[0]}（EEM ${pct(c.EEM)}，AGG ${pct(c.AGG)}）</span>`);
   }
   if(ctx&&Number.isFinite(ctx.beats_cash))chips.push(`<span class="signal-chip" title="13612W动量高于BIL（1–3个月国库券）">${ctx.beats_cash}/${ctx.total-1} 跑赢国库券</span>`);
-  const rot=state.data.filter(x=>x.rot_quadrant&&x.rot_quadrant!=='Benchmark');
-  if(rot.length){const n=q=>rot.filter(x=>x.rot_quadrant===q).length;chips.push(`<span class="signal-chip">相对SPY：领先 ${n('Leading')} · 改善 ${n('Improving')} · 转弱 ${n('Weakening')} · 落后 ${n('Lagging')}</span>`);}
   $('#regimeSignals').innerHTML=chips.join('');
   $('#regimeSignals').hidden=!chips.length;
 }
@@ -189,9 +184,8 @@ function renderScatter(){
   const rotation=state.mapView==='rotation'&&state.data.some(x=>x.rot_quadrant);
   document.querySelectorAll('#mapToggle button').forEach(b=>{const on=b.dataset.map===(rotation?'rotation':'return');b.classList.toggle('active',on);b.setAttribute('aria-pressed',String(on));});
   $('#mapTitle').textContent=rotation?'相对 SPY 轮动图':'20日 × 60日动量象限';
-  $('#mapKicker').textContent=rotation?'ROTATION MAP':'MOMENTUM MAP';
-  $('#mapLegend').innerHTML=rotation?['Leading','Improving','Weakening','Lagging'].map(q=>`<span><i class="${quadClass(q)}"></i>${quadNames[q]}</span>`).join(''):'<span><i class="cool"></i>120日弱</span><span><i class="hot"></i>120日强</span>';
-  $('#mapNote').textContent=rotation?'横轴：相对SPY的强弱比值高于（右）或低于（左）其50日均值；纵轴：这个位置10日内在变强（上）还是变弱（下）。尾迹为过去4周每周一个点。顺时针轮动：改善→领先→转弱→落后。':'右上角代表短中期同步上涨；圆点越大，20日平均成交额越高。点击圆点查看交易参数。';
+  $('#mapLegend').innerHTML=rotation?'':'<span><i class="cool"></i>120日弱</span><span><i class="hot"></i>120日强</span>';
+  $('#mapNote').textContent=rotation?'圆心是SPY。越靠右，相对SPY的强弱比值越高于其50日均值；越靠上，10日内变强越多；离圆心越远，偏离SPY越大。尾迹是评分靠前几只过去4周的位置，每周一个点；指向任意圆点可看它的尾迹。箭头是常见的轮动方向：改善→领先→转弱→落后。':'右上角代表短中期同步上涨；圆点越大，20日平均成交额越高。点击圆点查看交易参数。';
   // Attribute changes are not observed by the translator, so localize here.
   $('#scatterChart').setAttribute('aria-label',orbitI18n.localized(rotation?'ETF 相对SPY轮动散点图':'ETF 20日和60日收益散点图'));
   if(rotation)return renderRotation();
@@ -223,8 +217,8 @@ function renderScatter(){
 }
 
 // Place labels best-score first; skip any that would overlap a placed label or leave the plot.
-function placeLabels(svg,candidates,m,W){
-  const placed=[],cw=7.2,lh=12;
+function placeLabels(svg,candidates,m,W,placed=[]){
+  const cw=8.4,lh=13;
   candidates.sort((a,b)=>b.x.score-a.x.score).forEach(c=>{
     const w=c.x.ticker.length*cw;
     for(const [dx,anchor] of [[c.r+3,'start'],[-(c.r+3),'end']]){
@@ -238,50 +232,70 @@ function placeLabels(svg,candidates,m,W){
 }
 
 function svgEl(tag,attrs,parent){const el=document.createElementNS(svgNS,tag);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v);if(parent)parent.append(el);return el;}
+// Orbit view: SPY is the centre, rings are equal distance from it. The angle of every point is kept;
+// the radius is compressed (r^0.7) so the crowded middle opens up. Rings carry the real x values.
+const ORBIT_POWER=.7;
+let orbitDrawn=0;
 function renderRotation(){
   const host=$('#scatterChart'); host.innerHTML='';
   const data=state.filtered.filter(x=>x.rot_quadrant&&x.rot_quadrant!=='Benchmark'&&Number.isFinite(x.rot_x)&&Number.isFinite(x.rot_y));
-  const W=Math.max(320,host.clientWidth||700),H=Math.max(300,Math.min(640,host.clientHeight||340)),m={l:48,r:22,t:18,b:42};
+  const W=Math.max(320,host.clientWidth||700),H=Math.max(340,Math.min(680,host.clientHeight||340)),small=W<500;
   const svg=svgEl('svg',{viewBox:`0 0 ${W} ${H}`},host);
   if(!data.length){svg.innerHTML=`<text x="50%" y="50%" text-anchor="middle" style="fill:var(--muted)">没有符合条件的 ETF</text>`;return;}
   const tails=(state.history&&state.history.rotation)||{};
-  const labels=new Set([...data].sort((a,b)=>b.score-a.score).slice(0,12).map(x=>x.ticker));
-  const pts=data.flatMap(x=>[[x.rot_x,x.rot_y],...(labels.has(x.ticker)?tails[x.ticker]||[]:[])]);
-  // Symmetric axes keep SPY (0,0) at the centre so the four quadrants read at a glance.
-  const xr=Math.max(2,...pts.map(p=>Math.abs(p[0])))*1.08, yr=Math.max(1,...pts.map(p=>Math.abs(p[1])))*1.08;
-  const xp=v=>m.l+(v+xr)/(2*xr)*(W-m.l-m.r), yp=v=>H-m.b-(v+yr)/(2*yr)*(H-m.t-m.b);
-  const quads=[['Improving',-xr,0,yr],['Leading',0,xr,yr],['Lagging',-xr,0,-yr],['Weakening',0,xr,-yr]];
-  quads.forEach(([q,x0,x1,y])=>{
-    svgEl('rect',{x:xp(Math.min(x0,x1)),y:yp(Math.max(0,y)),width:Math.abs(xp(x1)-xp(x0)),height:Math.abs(yp(y)-yp(0)),class:`quad-bg ${quadClass(q)}`},svg);
-    const left=x0<0, top=y>0;
-    svgEl('text',{x:left?m.l+8:W-m.r-8,y:top?m.t+16:H-m.b-8,'text-anchor':left?'start':'end',class:`quad-label ${quadClass(q)}`},svg).textContent=quadNames[q];
+  const labels=new Set([...data].sort((a,b)=>b.score-a.score).slice(0,small?8:12).map(x=>x.ticker));
+  const pts=data.flatMap(x=>[[x.rot_x,x.rot_y],...(tails[x.ticker]||[])]);
+  const sx=Math.max(2,...pts.map(p=>Math.abs(p[0]))),sy=Math.max(1,...pts.map(p=>Math.abs(p[1])));
+  const reach=Math.max(...pts.map(p=>Math.hypot(p[0]/sx,p[1]/sy)),.5)*1.04,xr=sx*reach,yr=sy*reach;
+  const ry=H/2-16,rx=Math.min(W/2-8,ry*1.6),cx=W/2,cy=H/2;
+  const at=([a,b])=>{const u=a/xr,v=b/yr,d=Math.hypot(u,v),k=d?Math.pow(d,ORBIT_POWER-1):0;return [cx+u*k*rx,cy-v*k*ry];};
+  const quads=[['Improving',-1,-1],['Leading',1,-1],['Lagging',-1,1],['Weakening',1,1]];
+  quads.forEach(([q,h,v])=>{
+    svgEl('path',{d:`M${cx},${cy}H${cx+h*rx}A${rx},${ry} 0 0 ${h*v>0?1:0} ${cx},${cy+v*ry}Z`,class:`quad-bg ${quadClass(q)}`},svg);
+    const x=h<0?2:W-2,anchor=h<0?'start':'end',count=data.filter(d=>d.rot_quadrant===q).length;
+    svgEl('text',{x,y:v<0?18:H-22,'text-anchor':anchor,class:`quad-label ${quadClass(q)}`},svg).textContent=quadNames[q];
+    svgEl('text',{x,y:v<0?36:H-4,'text-anchor':anchor,class:'quad-count'},svg).textContent=String(count);
   });
-  for(let i=0;i<=4;i++){
-    const xv=-xr+2*xr*i/4,yv=-yr+2*yr*i/4;
-    svgEl('line',{x1:xp(xv),x2:xp(xv),y1:m.t,y2:H-m.b,class:i===2?'zero-line':'grid-line'},svg);
-    svgEl('text',{x:xp(xv),y:H-16,'text-anchor':'middle',class:'axis-label'},svg).textContent=`${xv>0?'+':''}${xv.toFixed(1)}%`;
-    svgEl('line',{x1:m.l,x2:W-m.r,y1:yp(yv),y2:yp(yv),class:i===2?'zero-line':'grid-line'},svg);
-    svgEl('text',{x:m.l-9,y:yp(yv)+4,'text-anchor':'end',class:'axis-label'},svg).textContent=`${yv>0?'+':''}${yv.toFixed(1)}`;
-  }
-  svgEl('text',{x:(m.l+W-m.r)/2,y:H-1,'text-anchor':'middle',class:'axis-label'},svg).textContent='相对趋势（较50日均值）→';
+  svgEl('line',{x1:cx-rx,x2:cx+rx,y1:cy,y2:cy,class:'orbit-axis'},svg);
+  svgEl('line',{x1:cx,x2:cx,y1:cy-ry,y2:cy+ry,class:'orbit-axis'},svg);
+  const rings=[1,2,5,10,20,40].filter(v=>v/xr>.05&&v/xr<.9).slice(-3);
+  rings.forEach(v=>{const k=Math.pow(v/xr,ORBIT_POWER);svgEl('ellipse',{cx,cy,rx:rx*k,ry:ry*k,class:'orbit-ring'},svg);});
+  svgEl('ellipse',{cx,cy,rx,ry,class:'orbit-ring orbit-edge'},svg);
+  // Usual direction of travel: clockwise.
+  [[cx,cy-ry,0],[cx+rx,cy,90],[cx,cy+ry,180],[cx-rx,cy,270]].forEach(([x,y,a])=>svgEl('path',{d:'M-5,-6L6,0L-5,6Z',transform:`translate(${x} ${y}) rotate(${a})`,class:'orbit-arrow'},svg));
+  // Draw the tails in once when the page opens; later redraws (filter, resize) are instant.
+  const now=performance.now(); if(!orbitDrawn)orbitDrawn=now;
+  const fresh=now-orbitDrawn<500?' fresh':'';
+  // Trails: always on for the few strongest names, on hover or focus for any other dot.
+  const tail=(x,host,cls='')=>{const t=tails[x.ticker];if(!t||t.length<2)return;
+    svgEl('polyline',{points:t.map(p=>at(p).map(v=>v.toFixed(1)).join(',')).join(' '),pathLength:1,class:`rot-tail ${quadClass(x.rot_quadrant)}${cls}`},host);
+    t.slice(0,-1).forEach((p,i)=>{const [px,py]=at(p);svgEl('circle',{cx:px,cy:py,r:1.4+i*.5,class:`rot-step ${quadClass(x.rot_quadrant)}`},host);});};
+  const tailed=new Set([...labels].slice(0,small?3:5)),trails=svgEl('g',{class:'trails'},svg),trace=svgEl('g',{},svg);
+  data.forEach(x=>{if(tailed.has(x.ticker))tail(x,trails,fresh);});
+  const follow=x=>{trace.innerHTML='';svg.classList.toggle('tracing',!!x);if(x)tail(x,trace);};
   const candidates=[];
-  data.forEach(x=>{const t=tails[x.ticker];if(!labels.has(x.ticker)||!t||t.length<2)return;
-    svgEl('polyline',{points:t.map(p=>`${xp(p[0]).toFixed(1)},${yp(p[1]).toFixed(1)}`).join(' '),class:`rot-tail ${quadClass(x.rot_quadrant)}`},svg);
-    t.slice(0,-1).forEach(p=>svgEl('circle',{cx:xp(p[0]),cy:yp(p[1]),r:2.2,class:`rot-step ${quadClass(x.rot_quadrant)}`},svg));});
   [...data].sort((a,b)=>a.adtv20-b.adtv20).forEach(x=>{
-    const r=(W<500?.72:1)*(5+Math.max(0,Math.min(7,Math.log10(Math.max(x.adtv20,1e6)/1e6)*1.3)));
-    const dot=svgEl('circle',{cx:xp(x.rot_x),cy:yp(x.rot_y),r,class:`dot rot-dot ${quadClass(x.rot_quadrant)}`,tabindex:'0','aria-label':`${x.ticker} ${quadNames[x.rot_quadrant]}`},svg);
+    const r=(small?.72:1)*(5+Math.max(0,Math.min(7,Math.log10(Math.max(x.adtv20,1e6)/1e6)*1.3))),[px,py]=at([x.rot_x,x.rot_y]);
+    const dot=svgEl('circle',{cx:px,cy:py,r,class:`dot rot-dot ${quadClass(x.rot_quadrant)}${labels.has(x.ticker)?' named':''}`,tabindex:'0','aria-label':`${x.ticker} ${quadNames[x.rot_quadrant]}`},svg);
     dot.addEventListener('click',()=>openDrawer(x));dot.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openDrawer(x);}});
-    dot.addEventListener('mouseenter',e=>showTip(e,x));dot.addEventListener('mousemove',moveTip);dot.addEventListener('mouseleave',hideTip);
-    if(labels.has(x.ticker))candidates.push({x,cx:xp(x.rot_x),cy:yp(x.rot_y),r});
+    dot.addEventListener('mouseenter',e=>{showTip(e,x);follow(x);});dot.addEventListener('mousemove',moveTip);dot.addEventListener('mouseleave',()=>{hideTip();follow();});
+    dot.addEventListener('focus',()=>follow(x));dot.addEventListener('blur',()=>follow());
+    if(labels.has(x.ticker))candidates.push({x,cx:px,cy:py,r});
   });
-  placeLabels(svg,candidates,m,W);
+  // SPY: the station symbol at the centre, drawn like a navigation beacon on an aeronautical chart.
+  svgEl('path',{d:'M-9,0L-4.5,-7.8H4.5L9,0L4.5,7.8H-4.5Z',transform:`translate(${cx} ${cy})`,class:'station'},svg);
+  svgEl('circle',{cx,cy,r:2,class:'station-core'},svg);
+  svgEl('text',{x:cx,y:cy+22,'text-anchor':'middle',class:'station-label'},svg).textContent='SPY';
+  const taken=[{x0:cx-18,x1:cx+18,y0:cy-10,y1:cy+26}];
+  rings.forEach(v=>{const y=cy+ry*Math.pow(v/xr,ORBIT_POWER)*Math.SQRT1_2,x=cx+rx*Math.pow(v/xr,ORBIT_POWER)*Math.SQRT1_2;
+    svgEl('text',{x,y:y+4,'text-anchor':'middle',class:'ring-label'},svg).textContent=`${v}%`;taken.push({x0:x-14,x1:x+14,y0:y-8,y1:y+8});});
+  placeLabels(svg,candidates,{l:0,r:18},W,taken);
 }
 
 function renderLeaders(){
   const top=[...state.filtered].sort((a,b)=>b.score-a.score).slice(0,10),max=Math.max(...top.map(x=>x.score),1);
   const seen=new Set();
-  $('#leaderList').innerHTML=top.map(x=>{const tag=peerTag(x,seen);seen.add(x.ticker);return `<div class="leader" data-code="${x.ticker}" tabindex="0" role="button"><span class="leader-identity"><span class="leader-code">${x.ticker}${tag}</span><span class="leader-name">${etfName(x.ticker)}</span></span><div class="leader-track"><div class="leader-fill" style="width:${x.score/max*100}%">${pct(x.r60)}</div></div><span class="leader-score">${x.score.toFixed(1)}</span></div>`;}).join('');
+  $('#leaderList').innerHTML='<div class="leader-head" aria-hidden="true"><span></span><span>60日</span><span>评分</span></div>'+top.map(x=>{const tag=peerTag(x,seen);seen.add(x.ticker);return `<div class="leader" data-code="${x.ticker}" tabindex="0" role="button"><span class="leader-identity"><span class="leader-code">${x.ticker}${tag}</span><span class="leader-name">${etfName(x.ticker)}</span></span><span class="leader-ret ${cls(x.r60)}">${pct(x.r60)}</span><span class="leader-score">${x.score.toFixed(1)}</span></div>`;}).join('');
   document.querySelectorAll('.leader').forEach(el=>el.addEventListener('click',()=>openDrawer(state.data.find(x=>x.ticker===el.dataset.code))));
   document.querySelectorAll('.leader').forEach(el=>el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openDrawer(state.data.find(x=>x.ticker===el.dataset.code));}}));
 }
@@ -301,7 +315,7 @@ function renderTable(){
 
 function openDrawer(x){
   if(!x)return; state.selected=x;
-  $('#drawerContent').innerHTML=`<p class="section-kicker">ETF DETAIL</p><h2 class="detail-code">${x.ticker}</h2><p class="detail-meta">${etfName(x.ticker)}</p><p class="detail-meta">${groupNames[x.group]||x.group} · ${x.date} · 收盘 $${price(x.close)}</p><div class="detail-score"><b>${x.score.toFixed(1)}</b><span>综合动量评分</span></div><div class="detail-grid">${[["20日收益",pct(x.r20),cls(x.r20)],["60日收益",pct(x.r60),cls(x.r60)],["120日收益",pct(x.r120),cls(x.r120)],["60日相对SPY",pct(x.rs60),cls(x.rs60)],["ATR / 价格",`${(x.atr_pct*100).toFixed(2)}%`,''],["距120日高点",pct(x.from_high120),cls(x.from_high120)],["12-1动量",Number.isFinite(x.mom12_1)?pct(x.mom12_1):"—",Number.isFinite(x.mom12_1)?cls(x.mom12_1):""],["波动调整排名",Number.isFinite(x.rank_risk)?`#${x.rank_risk} / ${state.data.length}`:"—",""],...(x.rot_quadrant?[["相对SPY轮动",quadNames[x.rot_quadrant]||"—",""],["相对趋势",Number.isFinite(x.rot_x)?`${x.rot_x>=0?'+':''}${x.rot_x.toFixed(1)}%`:"—",Number.isFinite(x.rot_x)?cls(x.rot_x):""],["相对动量（10日）",Number.isFinite(x.rot_y)?`${x.rot_y>=0?'+':''}${x.rot_y.toFixed(1)}`:"—",Number.isFinite(x.rot_y)?cls(x.rot_y):""],["13612W动量（年化）",Number.isFinite(x.m13612w)?pct(x.m13612w):"—",Number.isFinite(x.m13612w)?cls(x.m13612w):""],["跑赢国库券",x.beats_cash==='True'?"高于BIL":x.beats_cash==='False'?"低于BIL":"—",x.beats_cash==='True'?'positive':x.beats_cash==='False'?'negative':""]]:[])].map(v=>`<div class="detail-stat"><span>${v[0]}</span><b class="${v[2]}">${v[1]}</b></div>`).join('')}</div>${historyBlock(x)}<div class="trade-plan"><h3>${setupNames[x.setup]}</h3><div class="trade-step"><i>01</i><div>等待价格进入回踩观察区 <b>${price(x.pullback_low)}–${price(x.pullback_high)}</b>，观察是否止跌。</div></div><div class="trade-step"><i>02</i><div>趋势延续的突破触发参考为 <b>${price(x.breakout_trigger)}</b>。</div></div><div class="trade-step"><i>03</i><div>结构失效参考 <b>${price(x.stop_ref)}</b>；当前至该位置约 <b>${pct(x.stop_pct)}</b>。</div></div></div>`;
+  $('#drawerContent').innerHTML=`<h2 class="detail-code">${x.ticker}</h2><p class="detail-meta">${etfName(x.ticker)}</p><p class="detail-meta">${groupNames[x.group]||x.group}，${x.date} 收盘 $${price(x.close)}</p><div class="detail-score"><b>${x.score.toFixed(1)}</b><span>综合动量评分</span></div><div class="detail-grid">${[["20日收益",pct(x.r20),cls(x.r20)],["60日收益",pct(x.r60),cls(x.r60)],["120日收益",pct(x.r120),cls(x.r120)],["60日相对SPY",pct(x.rs60),cls(x.rs60)],["ATR / 价格",`${(x.atr_pct*100).toFixed(2)}%`,''],["距120日高点",pct(x.from_high120),cls(x.from_high120)],["12-1动量",Number.isFinite(x.mom12_1)?pct(x.mom12_1):"—",Number.isFinite(x.mom12_1)?cls(x.mom12_1):""],["波动调整排名",Number.isFinite(x.rank_risk)?`#${x.rank_risk} / ${state.data.length}`:"—",""],...(x.rot_quadrant?[["相对SPY轮动",quadNames[x.rot_quadrant]||"—",""],["相对趋势",Number.isFinite(x.rot_x)?`${x.rot_x>=0?'+':''}${x.rot_x.toFixed(1)}%`:"—",Number.isFinite(x.rot_x)?cls(x.rot_x):""],["相对动量（10日）",Number.isFinite(x.rot_y)?`${x.rot_y>=0?'+':''}${x.rot_y.toFixed(1)}`:"—",Number.isFinite(x.rot_y)?cls(x.rot_y):""],["13612W动量（年化）",Number.isFinite(x.m13612w)?pct(x.m13612w):"—",Number.isFinite(x.m13612w)?cls(x.m13612w):""],["跑赢国库券",x.beats_cash==='True'?"高于BIL":x.beats_cash==='False'?"低于BIL":"—",x.beats_cash==='True'?'positive':x.beats_cash==='False'?'negative':""]]:[])].map(v=>`<div class="detail-stat"><span>${v[0]}</span><b class="${v[2]}">${v[1]}</b></div>`).join('')}</div>${historyBlock(x)}<div class="trade-plan"><h3>${setupNames[x.setup]}</h3><div class="trade-step"><b>回踩区</b><div>等待价格进入回踩观察区 <b>${price(x.pullback_low)}–${price(x.pullback_high)}</b>，观察是否止跌。</div></div><div class="trade-step"><b>突破触发</b><div>趋势延续的突破触发参考为 <b>${price(x.breakout_trigger)}</b>。</div></div><div class="trade-step"><b>失效参考</b><div>结构失效参考 <b>${price(x.stop_ref)}</b>；当前至该位置约 <b>${pct(x.stop_pct)}</b>。</div></div></div>`;
   $('#drawerContent').insertAdjacentHTML('beforeend',renderFundContext(x));
   if(!$('#detailDrawer').classList.contains('open'))state.returnFocus=document.activeElement;
   $('#detailDrawer').classList.add('open');$('#drawerBackdrop').classList.add('open');$('#detailDrawer').setAttribute('aria-hidden','false');
@@ -380,10 +394,10 @@ async function init(){
     state.data.forEach(x=>{x.rot_rank={Leading:4,Improving:3,Weakening:2,Lagging:1}[x.rot_quadrant]??NaN;});
     if(state.data.length!==meta.count||state.data.some(r=>r.date!==meta.asof))throw new Error('快照日期或数量不一致');
     await loadHistory(meta.asof);
-    $('#asOf').textContent=`数据截止 ${meta.asof} · ${meta.source} 日线`;
+    $('#asOf').textContent=`数据截止 ${meta.asof}，${meta.source} 日线。`;
     const generated=new Date(meta.generated_at).toLocaleString('zh-CN',{timeZone:'Asia/Tokyo',hour12:false});
     const stale=Date.now()-Date.parse(meta.generated_at)>4*86400000;
-    $('#dataQuality').textContent=`${meta.count}/${meta.expected_count} 只完整 · 最近成功快照 ${generated} 东京时间 · ${meta.source==='Yahoo Finance'?'分红/拆股复权 · 美股交易日次日东京07:00起更新，Yahoo数据未定稿时15:00补抓':meta.source==='Stooq'?'Yahoo 不可用，已使用备用数据源 Stooq':'本地快照'}${stale?' · 已超过4天未更新，请查看运行记录':''}`;
+    $('#dataQuality').textContent=`${meta.count}/${meta.expected_count} 只完整。最近成功快照 ${generated} 东京时间。${meta.source==='Yahoo Finance'?'分红/拆股复权，美股交易日次日东京07:00起更新，Yahoo数据未定稿时15:00补抓':meta.source==='Stooq'?'Yahoo 不可用，已使用备用数据源 Stooq':'本地快照'}${stale?'。已超过4天未更新，请查看运行记录':''}`;
     $('#dataQuality').classList.toggle('stale',stale);
     const groups=[...new Set(state.data.map(x=>x.group))];$('#groupSelect').innerHTML+=[...groups].map(g=>`<option value="${g}">${groupNames[g]||g}</option>`).join('');
     $('#mapToggle').hidden=!state.data.some(x=>x.rot_quadrant);
