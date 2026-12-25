@@ -38,7 +38,7 @@
     ['宽基','Broad market','市場全体'],['行业板块','Sectors','セクター'],['细分行业','Industries','業種'],['实物资产','Real assets','実物資産'],['主题','Thematic','テーマ'],['资源股','Resource equities','資源株'],['商品与另类','Commodities & alternatives','商品・オルタナティブ'],['因子','Factors','ファクター'],['债券','Bonds','債券'],['国际市场','International','海外市場'],
     ['动量成立','Momentum','モメンタム成立'],['强势·等回踩','Strong · wait for pullback','強い・押し目待ち'],
     ['扫描范围','Universe','対象銘柄'],['只 ETF','ETFs','本のETF'],['非杠杆代表性资产','Representative unleveraged assets','非レバレッジ型の代表的資産'],
-    ['20日上涨','Positive over 20 days','20日間で上昇'],['60日上涨','Positive over 60 days','60日間で上昇'],['短线宽度','short-term breadth','短期の上昇比率'],['中期宽度','medium-term breadth','中期の上昇比率'],['多头排列','Bullish alignment','上昇配列'],
+    ['20日上涨','Up over 20 days','20日で上昇'],['120日上涨','Up over 120 days','120日で上昇'],['60日上涨','Up over 60 days','60日で上昇'],['短线宽度','short-term breadth','短期の上昇比率'],['中期宽度','medium-term breadth','中期の上昇比率'],['多头排列','Bullish alignment','上昇配列'],
     ['多数资产仍保留120日涨幅，但短线参与度不足，当前更像结构性轮动。','Most assets retain their 120-day gains, but short-term participation is limited, suggesting selective rotation.','多くの資産は120日間の上昇を維持していますが、短期の上昇銘柄は限られ、選別的な資金移動が見られます。'],
     ['不同周期宽度较为接近，趋势扩散相对均衡。','Breadth is relatively similar across periods, with a more balanced spread of trends.','期間ごとの上昇比率は比較的近く、トレンドの広がりは均衡しています。'],
     ['没有符合条件的 ETF','No matching ETFs','条件に合うETFはありません'],
@@ -53,7 +53,7 @@
     ['快照日期或数量不一致','Snapshot date or record count mismatch','スナップショットの日付または件数が一致しません'],
     ['数据截止','Data through','データ基準日'],['日线','daily bars','日足'],['只完整','complete','件・完全'],['更新时间','Updated','更新日時'],['更新 ','Updated ','更新 '],['东京时间','Tokyo time (UTC+9)','東京時間（UTC+9）'],
     ['最近成功快照','Last successful snapshot','最終成功スナップショット'],
-    ['分红/拆股复权 · 美股交易日次日东京07:00起更新，Yahoo数据未定稿时15:00补抓','Dividend/split adjusted · updated from 07:00 Tokyo after each US trading day; retried at 15:00 if Yahoo has not settled the bar','配当・株式分割調整済み・米国取引日の翌日東京07:00から更新（Yahooのデータ未確定時は15:00に再取得）'],['本地快照','Imported local snapshot','ローカル取込スナップショット'],
+    ['分红/拆股复权，美股交易日次日东京07:00起更新，Yahoo数据未定稿时15:00补抓','Dividend/split adjusted; updated from 07:00 Tokyo after each US trading day; retried at 15:00 if Yahoo has not settled the bar','配当・株式分割調整済み。米国取引日の翌日東京07:00から更新（Yahooのデータ未確定時は15:00に再取得）'],['本地快照','Imported local snapshot','ローカル取込スナップショット'],
     ['已超过4天未更新，请查看运行记录','No update for over 4 days. Check the run history.','4日以上更新されていません。実行履歴を確認してください。'],['数据载入失败','Unable to load data','データを読み込めませんでした'],
     ['基金介绍与持仓','Fund profile and holdings','ファンド概要と保有銘柄'],['暂无可核验资料。','No verifiable information available.','確認可能な情報がありません。'],['正在读取基金资料…','Loading fund information…','ファンド情報を読み込み中…'],
     ['本次获取未成功，保留此前资料','Refresh failed; previously retrieved information retained','取得に失敗したため、以前の情報を表示しています'],['来源标注日期','Source-reported date','情報元の記載日'],
@@ -72,7 +72,7 @@
     ['未提供','Not provided','未提供'],['名称待补充','Name unavailable','名称未取得'],
     ['资产组强弱','Group Strength','資産グループの強弱'],['评分中位数','Median score','スコア中央値'],['按组内评分中位数排序；收益为组内中位数。点击一组只看该组，再点一次取消。','Sorted by the median score within each group; returns are group medians. Click a group to show only it; click again to clear.','グループ内スコアの中央値順。リターンはグループ内の中央値です。クリックでそのグループのみ表示、もう一度で解除。'],
     ['相对 SPY 轮动图','Rotation vs SPY','SPY に対するローテーション'],['图表视图','Chart view','チャート表示'],['ETF 相对SPY轮动散点图','ETF rotation scatter plot versus SPY','SPY に対する ETF ローテーション散布図'],['ETF 20日和60日收益散点图','ETF 20-day vs 60-day return scatter plot','ETF 20日・60日リターン散布図'],
-    ['横轴：相对SPY的强弱比值高于（右）或低于（左）其50日均值；纵轴：这个位置10日内在变强（上）还是变弱（下）。尾迹为过去4周每周一个点。顺时针轮动：改善→领先→转弱→落后。','Horizontal: the ETF/SPY price ratio above (right) or below (left) its 50-day average. Vertical: whether that position strengthened (up) or weakened (down) over 10 days. Trails show one point per week for the past 4 weeks. Rotation runs clockwise: Improving → Leading → Weakening → Lagging.','横軸：ETF/SPY の価格比率が50日平均より上（右）か下（左）か。縦軸：その位置が10日間で強まった（上）か弱まった（下）か。軌跡は過去4週間の週1点。時計回りに 改善→先行→減速→劣後 と回ります。'],
+    ['圆心是SPY。越靠右，相对SPY的强弱比值越高于其50日均值；越靠上，10日内变强越多；离圆心越远，偏离SPY越大。尾迹是评分靠前几只过去4周的位置，每周一个点；指向任意圆点可看它的尾迹。箭头是常见的轮动方向：改善→领先→转弱→落后。','SPY is the centre. Further right: the ETF/SPY price ratio is further above its 50-day average. Higher: it strengthened more over 10 days. Further out: a bigger gap from SPY. Trails show the top-scoring names over the past 4 weeks, one point per week; point at any other dot to see its trail. The arrows mark the usual direction of rotation: Improving, Leading, Weakening, Lagging.','中心は SPY。右ほど ETF/SPY の価格比率が50日平均を上回り、上ほど10日間で強まり、外側ほど SPY からの乖離が大きくなります。軌跡はスコア上位銘柄の過去4週間の位置で週1点。他の点にカーソルを合わせるとその軌跡を表示します。矢印は一般的なローテーションの向き（改善→先行→減速→劣後）です。'],
     ['相对趋势（较50日均值）→','Relative trend (vs 50-day average) →','相対トレンド（50日平均比）→'],
     ['相对SPY的轮动象限：领先、转弱、落后、改善','Rotation quadrant versus SPY: Leading, Weakening, Lagging, Improving','SPY に対するローテーション象限：先行・減速・劣後・改善'],
     ['相对SPY的强弱比值在其50日均值之上为“强”、之下为“弱”；再看这个位置10日内是在变强还是变弱：强且变强=领先，强但变弱=转弱，弱且变弱=落后，弱但变强=改善。仅供参考，不影响评分。','The ETF/SPY price ratio is “strong” above its 50-day average and “weak” below it; then check whether that position strengthened or weakened over 10 days. Strong and strengthening = Leading, strong but weakening = Weakening, weak and weakening = Lagging, weak but strengthening = Improving. Reference only; does not affect the score.','ETF/SPY の価格比率が50日平均より上なら「強」、下なら「弱」。さらにその位置が10日間で強まったか弱まったかを見ます。強・強まる＝先行、強・弱まる＝減速、弱・弱まる＝劣後、弱・強まる＝改善。参考値でスコアには影響しません。'],
@@ -106,7 +106,8 @@
     return text.replace(pattern,key=>dictionary.get(key)[lang]).replace(/显示 (\d+) \/ (\d+) 只/g,(_,a,b)=>lang==='en'?`Showing ${a} / ${b} ETFs`:`${b}本中${a}本を表示`)
       .replace(/已展示 (\d+) 项合计权重/g,(_,n)=>lang==='en'?`Combined weight of ${n} shown holdings`:`表示中の${n}銘柄の合計比率`)
       .replace(/(\d+)日/g,(_,n)=>lang==='en'?`${n}D`:`${n}日`)
-      .replace(/。/g,lang==='en'?'.':'。');
+      .replace(/。(?=\S)/g,lang==='en'?'. ':'。').replace(/。/g,lang==='en'?'.':'。')
+      .replace(/，/g,lang==='en'?', ':'、').replace(/[：（）]/g,c=>lang==='en'?{'：':': ','（':' (','）':')'}[c]:c);
   }
   // Translate complete phrases before substituting numeric day labels.
   function localized(text,lang=language) {
