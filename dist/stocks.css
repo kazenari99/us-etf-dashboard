@@ -8,9 +8,9 @@
 .stock-button:hover { background: var(--panel); }
 .stock-button:disabled { opacity: .4; cursor: default; }
 .stock-summary { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; margin: 20px 0 10px; color: var(--muted); font-size: .87rem; }
-#stockCount { color: var(--text); font-weight: 640; }
+#stockCount { color: var(--text); font-weight: 600; }
 #stockTable { min-width: 1160px; }
-#stockTable td { font-stretch: 92%; font-variant-numeric: tabular-nums; }
+#stockTable td { font-variant-numeric: tabular-nums; }
 #stockTable th button { padding: 0; border: 0; background: none; color: inherit; font-size: inherit; font-weight: inherit; text-align: inherit; cursor: pointer; }
 #stockTable th[aria-sort]:not([aria-sort="none"]) { color: var(--accent-text); }
 #stockTable td small { display: block; overflow: hidden; max-width: 210px; color: var(--muted); font-size: .8rem; text-overflow: ellipsis; }
@@ -23,7 +23,7 @@
 .stock-ticker:hover { color: var(--accent-text); }
 .stock-up { color: var(--green); }
 .stock-down { color: var(--red); }
-.stock-rs { font-weight: 720; }
+.stock-rs { font-weight: 600; }
 .stock-link { color: var(--accent-text); font-size: .87rem; text-underline-offset: 3px; }
 .stock-link:hover { color: var(--accent-text); }
 .stock-meter { display: block; width: 80px; height: 4px; margin-bottom: 4px; background: var(--track); }

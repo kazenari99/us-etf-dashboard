@@ -152,7 +152,7 @@ await step('rotation map toggle, group strip filter and regime signals', async (
   assert.equal(await page.$$eval('#scatterChart .rot-dot', d => d.length), 0);
   await page.reload(); await page.waitForSelector('#tableBody tr');
   assert.equal(await page.$$eval('#scatterChart .rot-dot', d => d.length), 0, 'return view is remembered');
-  assert.ok(await page.evaluate(() => document.fonts.check('16px Archivo')), 'self-hosted typeface loads');
+  assert.ok(await page.evaluate(() => ['16px "Hanken Grotesk"', '16px "Source Serif 4"'].every(f => document.fonts.check(f))), 'self-hosted typeface loads');
   assert.deepEqual(errors, []);
   await close();
 });
