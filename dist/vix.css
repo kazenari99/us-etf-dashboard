@@ -18,7 +18,7 @@
 .vix-form input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent; color: var(--text); }
 .vix-form input:disabled { opacity: .45; }
 .vix-chart, .vix-chart svg { height: auto; }
-.vix-line { stroke: var(--blue); stroke-width: 1.6; stroke-linejoin: round; }
+.vix-line { stroke: var(--accent); stroke-width: 1.6; stroke-linejoin: round; }
 .vix-level { stroke-width: 1; stroke-dasharray: 4 4; }
 .vix-level.buy { stroke: var(--green); }
 .vix-level.sell { stroke: var(--amber); }

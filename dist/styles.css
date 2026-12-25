@@ -1,5 +1,6 @@
-/* ORBIT PULSE. The look comes from US aeronautical charts: pale water blue, white chart sheets,
-   blue linework, and magenta kept for one job, marking the station (SPY) and whatever is selected.
+/* ORBIT PULSE. The layout comes from US aeronautical charts; the colours are warm ivory paper, near-black
+   ink and clay. Clay marks SPY, measuring bars and whatever is selected. Down is a cool crimson so it
+   never reads as clay.
    Archivo is one variable family; width does the work that a second typeface usually would:
    wide for tickers and headlines, narrow for dense figures. */
 @font-face {
@@ -11,34 +12,37 @@
 }
 :root {
   color-scheme: light;
-  --bg: #e4edf3;
-  --panel: #ffffff;
-  --panel-2: #eef4f8;
-  --hover: #f1f6fa;
-  --track: #d5e1ea;
-  --line: #c3d2de;
-  --line-soft: #dde7ee;
-  --line-strong: #8ba3b8;
-  --text: #13233b;
-  --text-2: #2d405c;
-  --muted: #51637a;
-  --faint: #6f8297;
-  --blue: #1b4f8f;
-  --accent: #a3185e;
-  --accent-text: #a3185e;
-  --accent-soft: #f9e6ef;
+  --bg: #f0eee6;
+  --panel: #faf9f5;
+  --panel-2: #f5f3ec;
+  --hover: #f3f0e7;
+  --track: #ddd8ca;
+  --line: #d6d2c4;
+  --line-soft: #e6e3d8;
+  --line-strong: #87867f;
+  --text: #141413;
+  --text-2: #3d3d3a;
+  --muted: #5e5d59;
+  --faint: #6e6d67;
+  --blue: #34669a;
+  --accent: #c6613f;
+  --accent-text: #a84a2a;
+  --accent-soft: #f6e3da;
   --on-accent: #ffffff;
-  --town: #f3d95c;
-  --green: #146b44;
-  --green-soft: #dcefdf;
-  --red: #b3361b;
-  --red-soft: #f8e1d8;
-  --amber: #855800;
-  --amber-soft: #fbefbf;
-  --blue-soft: #d9e7f7;
-  --scrim: rgba(19, 35, 59, .4);
-  --shadow-lg: -20px 0 60px rgba(19, 35, 59, .18);
-  --shadow-md: 0 6px 20px rgba(19, 35, 59, .16);
+  --ink: #141413;
+  --on-ink: #faf9f5;
+  --chart-line: #5e5d59;
+  --town: #d4a27f;
+  --green: #3d6b2f;
+  --green-soft: #e2ead6;
+  --red: #b0243c;
+  --red-soft: #f5ddd9;
+  --amber: #7d5a10;
+  --amber-soft: #f5e8c6;
+  --blue-soft: #dbe6f1;
+  --scrim: rgba(20, 20, 19, .4);
+  --shadow-lg: -20px 0 60px rgba(20, 20, 19, .16);
+  --shadow-md: 0 6px 20px rgba(20, 20, 19, .14);
   --radius: 4px;
   --sans: Archivo, "PingFang SC", "Hiragino Sans", "Noto Sans CJK SC", "Microsoft YaHei", system-ui, sans-serif;
 }
@@ -47,24 +51,24 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --bg: #0e1a2b; --panel: #16263b; --panel-2: #1c2f47; --hover: #1d314a; --track: #2a4160;
-    --line: #2f4866; --line-soft: #233955; --line-strong: #5f7fa3;
-    --text: #eaf1f8; --text-2: #cddaea; --muted: #a0b4cb; --faint: #8299b3;
-    --blue: #8fbcf0; --accent: #f58bbd; --accent-text: #f58bbd; --accent-soft: #43263f; --on-accent: #2a0d1c;
-    --town: #f3d95c; --green: #74cf9f; --green-soft: #1c3d38; --red: #ff9b80; --red-soft: #41292f;
-    --amber: #eec968; --amber-soft: #3b3626; --blue-soft: #213f63;
-    --scrim: rgba(4, 10, 20, .6); --shadow-lg: -20px 0 60px rgba(0, 0, 0, .5); --shadow-md: 0 6px 20px rgba(0, 0, 0, .45);
+    --bg: #262624; --panel: #30302e; --panel-2: #3a3937; --hover: #393836; --track: #4a4945;
+    --line: #4a4945; --line-soft: #3d3c39; --line-strong: #87867f;
+    --text: #faf9f5; --text-2: #dedcd1; --muted: #b5b3a9; --faint: #a19f96;
+    --blue: #94bce4; --accent: #d97757; --accent-text: #eb9f84; --accent-soft: #4a342b; --on-accent: #141413;
+    --ink: #faf9f5; --on-ink: #141413; --chart-line: #b5b3a9; --town: #d4a27f; --green: #a9c78a; --green-soft: #3a4531; --red: #f497a3; --red-soft: #4b3130;
+    --amber: #e3bd6a; --amber-soft: #463d28; --blue-soft: #2f4052;
+    --scrim: rgba(0, 0, 0, .55); --shadow-lg: -20px 0 60px rgba(0, 0, 0, .5); --shadow-md: 0 6px 20px rgba(0, 0, 0, .45);
   }
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #0e1a2b; --panel: #16263b; --panel-2: #1c2f47; --hover: #1d314a; --track: #2a4160;
-  --line: #2f4866; --line-soft: #233955; --line-strong: #5f7fa3;
-  --text: #eaf1f8; --text-2: #cddaea; --muted: #a0b4cb; --faint: #8299b3;
-  --blue: #8fbcf0; --accent: #f58bbd; --accent-text: #f58bbd; --accent-soft: #43263f; --on-accent: #2a0d1c;
-  --town: #f3d95c; --green: #74cf9f; --green-soft: #1c3d38; --red: #ff9b80; --red-soft: #41292f;
-  --amber: #eec968; --amber-soft: #3b3626; --blue-soft: #213f63;
-  --scrim: rgba(4, 10, 20, .6); --shadow-lg: -20px 0 60px rgba(0, 0, 0, .5); --shadow-md: 0 6px 20px rgba(0, 0, 0, .45);
+  --bg: #262624; --panel: #30302e; --panel-2: #3a3937; --hover: #393836; --track: #4a4945;
+  --line: #4a4945; --line-soft: #3d3c39; --line-strong: #87867f;
+  --text: #faf9f5; --text-2: #dedcd1; --muted: #b5b3a9; --faint: #a19f96;
+  --blue: #94bce4; --accent: #d97757; --accent-text: #eb9f84; --accent-soft: #4a342b; --on-accent: #141413;
+  --ink: #faf9f5; --on-ink: #141413; --chart-line: #b5b3a9; --town: #d4a27f; --green: #a9c78a; --green-soft: #3a4531; --red: #f497a3; --red-soft: #4b3130;
+  --amber: #e3bd6a; --amber-soft: #463d28; --blue-soft: #2f4052;
+  --scrim: rgba(0, 0, 0, .55); --shadow-lg: -20px 0 60px rgba(0, 0, 0, .5); --shadow-md: 0 6px 20px rgba(0, 0, 0, .45);
 }
 
 * { box-sizing: border-box; }
@@ -84,9 +88,9 @@ h2 { font-size: 1.27rem; font-weight: 680; font-stretch: 112%; letter-spacing: -
 .brand { display: flex; align-items: center; gap: 11px; }
 .brand-mark { width: 34px; height: 34px; }
 .brand-mark svg { display: block; width: 100%; height: 100%; }
-.mark-ring { fill: none; stroke: var(--blue); stroke-width: 1.6; }
+.mark-ring { fill: none; stroke: var(--text); stroke-width: 1.6; }
 .mark-core { fill: var(--accent); }
-.mark-sat { fill: var(--town); stroke: var(--blue); stroke-width: 1.4; }
+.mark-sat { fill: var(--town); stroke: var(--text); stroke-width: 1.4; }
 h1 { font-size: 1.27rem; font-weight: 780; font-stretch: 125%; letter-spacing: -.015em; white-space: nowrap; }
 .view-tabs { display: flex; gap: 26px; flex: 1; }
 .view-tabs button { padding: 8px 0; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--muted); font-weight: 560; white-space: nowrap; cursor: pointer; }
@@ -122,7 +126,7 @@ h1 { font-size: 1.27rem; font-weight: 780; font-stretch: 125%; letter-spacing: -
 .readout-value { font-size: 2rem; font-weight: 640; font-stretch: 84%; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .readout-value small { margin-left: 2px; color: var(--muted); font-size: 1rem; font-weight: 450; }
 .readout-bar { height: 5px; margin-top: 4px; background: var(--track); }
-.readout-bar i { display: block; height: 100%; background: var(--blue); }
+.readout-bar i { display: block; height: 100%; background: var(--accent); }
 
 /* Controls act on the chart, the ranking and the table below them */
 .control-row { display: grid; grid-template-columns: minmax(220px, 1fr) auto auto; gap: 10px; align-items: center; margin-bottom: 18px; }
@@ -138,7 +142,7 @@ h1 { font-size: 1.27rem; font-weight: 780; font-stretch: 125%; letter-spacing: -
 .segmented, .map-toggle { display: inline-flex; gap: 2px; }
 .segmented button, .map-toggle button { height: 42px; padding: 0 14px; border: 0; border-radius: var(--radius); background: transparent; color: var(--text-2); font-size: .9rem; white-space: nowrap; cursor: pointer; }
 .segmented button:hover, .map-toggle button:hover { background: var(--panel); }
-.segmented button.active, .map-toggle button.active { background: var(--blue); color: var(--panel); font-weight: 620; }
+.segmented button.active, .map-toggle button.active { background: var(--ink); color: var(--on-ink); font-weight: 620; }
 .map-toggle button { height: 34px; }
 
 /* Orbit chart and ranking */
@@ -170,14 +174,14 @@ h1 { font-size: 1.27rem; font-weight: 780; font-stretch: 125%; letter-spacing: -
 .quad-bg { fill: var(--q-soft); }
 .quad-label { fill: var(--q); font-size: 17px; font-weight: 720; font-stretch: 115%; }
 .quad-count { fill: var(--muted); font-size: 15px; font-variant-numeric: tabular-nums; }
-.orbit-ring { fill: none; stroke: var(--blue); stroke-width: 1; stroke-opacity: .32; }
+.orbit-ring { fill: none; stroke: var(--chart-line); stroke-width: 1; stroke-opacity: .32; }
 .orbit-edge { stroke-width: 1.8; stroke-opacity: .85; }
-.orbit-axis { stroke: var(--blue); stroke-width: 1; stroke-opacity: .32; }
-.orbit-arrow { fill: var(--blue); }
-.ring-label { fill: var(--blue); font-size: 11.5px; font-stretch: 88%; font-variant-numeric: tabular-nums; paint-order: stroke; stroke: var(--panel); stroke-width: 4px; stroke-linejoin: round; }
+.orbit-axis { stroke: var(--chart-line); stroke-width: 1; stroke-opacity: .32; }
+.orbit-arrow { fill: var(--chart-line); }
+.ring-label { fill: var(--muted); font-size: 11.5px; font-stretch: 88%; font-variant-numeric: tabular-nums; paint-order: stroke; stroke: var(--panel); stroke-width: 4px; stroke-linejoin: round; }
 .station { fill: var(--panel); stroke: var(--accent); stroke-width: 2.2; }
 .station-core { fill: var(--accent); }
-.station-label { fill: var(--accent); font-size: 12px; font-weight: 760; font-stretch: 112%; paint-order: stroke; stroke: var(--panel); stroke-width: 4px; stroke-linejoin: round; }
+.station-label { fill: var(--accent-text); font-size: 12px; font-weight: 760; font-stretch: 112%; paint-order: stroke; stroke: var(--panel); stroke-width: 4px; stroke-linejoin: round; }
 .rot-tail { fill: none; stroke: var(--q); stroke-width: 1.8; stroke-opacity: .7; stroke-linejoin: round; }
 .rot-tail.fresh { stroke-dasharray: 1; stroke-dashoffset: 1; animation: orbit-in 1.1s .15s cubic-bezier(.3, .7, .2, 1) forwards; }
 .rot-step { fill: var(--q); fill-opacity: .7; }
@@ -222,7 +226,7 @@ h1 { font-size: 1.27rem; font-weight: 780; font-stretch: 125%; letter-spacing: -
 .group-row small { color: var(--muted); font-size: .8rem; font-weight: 420; }
 .group-row .cell-label { display: none; }
 .group-bar { display: flex; align-items: center; gap: 9px; }
-.group-bar span { height: 9px; background: var(--blue); }
+.group-bar span { height: 9px; background: var(--accent); }
 .group-row.active .group-bar span { background: var(--accent); }
 .group-bar b, .group-ret, .group-count { font-variant-numeric: tabular-nums; }
 .group-bar b { font-weight: 660; }
@@ -306,7 +310,7 @@ td.num { font-stretch: 92%; }
 .trade-step { margin-top: 12px; color: var(--text-2); font-size: .9rem; }
 .trade-step > b { display: block; color: var(--muted); font-size: .83rem; font-weight: 560; }
 .history-block { margin: 24px 0 6px; }
-.history-block .spark { display: block; height: auto; margin: 6px 0; color: var(--blue); }
+.history-block .spark { display: block; height: auto; margin: 6px 0; color: var(--accent); }
 .tooltip { position: fixed; z-index: 50; display: none; padding: 8px 11px; border-radius: var(--radius); background: var(--text); box-shadow: var(--shadow-md); color: var(--bg); font-size: .83rem; font-variant-numeric: tabular-nums; pointer-events: none; }
 .error-state { max-width: 620px; margin: 80px auto; color: var(--red); text-align: center; }
 
@@ -315,12 +319,12 @@ td.num { font-stretch: 92%; }
 .fund-section h3 small { color: var(--muted); font-size: .8rem; font-weight: 420; }
 .fund-section p { color: var(--text-2); font-size: .9rem; }
 .fund-section .fund-note { color: var(--muted); font-size: .83rem; }
-.fund-section a { color: var(--blue); text-underline-offset: 3px; }
+.fund-section a { color: var(--accent-text); text-underline-offset: 3px; }
 .fund-heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
 .fund-heading h3 { margin: 0; }
 .fund-tag { color: var(--muted); font-size: .83rem; }
 .fund-description { margin: 8px 0; }
-.fund-description summary { color: var(--blue); font-size: .87rem; cursor: pointer; }
+.fund-description summary { color: var(--accent-text); font-size: .87rem; cursor: pointer; }
 .fund-description p { margin-top: 6px; font-size: .87rem; }
 .fund-concentration { display: flex; justify-content: space-between; margin: 10px 0 4px; font-weight: 640; }
 .fund-holdings { margin: 10px 0; padding: 0; list-style: none; }
@@ -328,7 +332,7 @@ td.num { font-stretch: 92%; }
 .fund-holdings :is(b, strong) { font-size: .9rem; font-variant-numeric: tabular-nums; }
 .fund-holdings span { display: block; overflow-wrap: anywhere; color: var(--muted); font-size: .8rem; }
 .holding-track { grid-column: 1/-1; height: 3px; background: var(--panel-2); }
-.holding-track i { display: block; height: 100%; background: var(--blue); }
+.holding-track i { display: block; height: 100%; background: var(--accent); }
 .fund-risk { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin: 8px 0 12px; }
 .fund-risk span { display: block; color: var(--muted); font-size: .83rem; }
 .fund-warning { color: var(--amber) !important; }
