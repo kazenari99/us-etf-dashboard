@@ -120,8 +120,42 @@ await step('phone: four key columns, toggle shows all, no sideways page scroll',
   const visible = () => page.$$eval('#etfView thead th', t => t.filter(th => getComputedStyle(th).display !== 'none').length);
   assert.equal(await visible(), 4);
   await page.click('#colToggle');
-  assert.equal(await visible(), 13);
+  assert.equal(await visible(), 14);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
+  assert.deepEqual(errors, []);
+  await close();
+});
+
+await step('rotation map toggle, group strip filter and regime signals', async () => {
+  const { page, errors, close } = await open(browser, current);
+  assert.ok(await page.isVisible('#mapToggle'));
+  assert.equal(await page.$$eval('#scatterChart .rot-dot', d => d.length), 0);
+  await page.click('#mapToggle [data-map="rotation"]');
+  const dots = await page.$$eval('#scatterChart .rot-dot', d => d.length);
+  assert.ok(dots > 0 && dots < 80, `rotation dots ${dots}`);          // SPY is the origin, not a dot
+  assert.ok(await page.$$eval('#scatterChart .rot-tail', t => t.length) > 0);
+  assert.equal(await page.getAttribute('#mapToggle [data-map="rotation"]', 'aria-pressed'), 'true');
+  assert.ok((await page.textContent('#regimeSignals')).includes('EEM'));
+  const groups = await page.$$eval('#groupStrip button.group-row', r => r.map(x => x.dataset.group));
+  assert.equal(groups.length, 9);
+  await page.click(`#groupStrip [data-group="${groups[0]}"]`);
+  assert.equal(await page.inputValue('#groupSelect'), groups[0]);
+  const shown = await page.$$eval('#tableBody tr', r => r.length);
+  assert.ok(shown > 0 && shown < 80);
+  await page.click(`#groupStrip [data-group="${groups[0]}"]`);
+  assert.equal(await page.inputValue('#groupSelect'), 'all');
+  await page.reload(); await page.waitForSelector('#tableBody tr');
+  assert.ok(await page.$$eval('#scatterChart .rot-dot', d => d.length) > 0, 'rotation view is remembered');
+  assert.deepEqual(errors, []);
+  await close();
+});
+
+await step('legacy snapshot hides rotation toggle and rotation columns stay empty', async () => {
+  const { page, errors, close } = await open(browser, legacy);
+  assert.ok(!(await page.isVisible('#mapToggle')));
+  assert.ok(await page.$$eval('#scatterChart .dot', d => d.length) > 0);
+  assert.ok(!(await page.isVisible('#regimeSignals')));
+  assert.equal(await page.$$eval('#groupStrip button.group-row', r => r.length) > 0, true);
   assert.deepEqual(errors, []);
   await close();
 });

@@ -18,7 +18,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from momentum import UNIVERSE, metrics
+from momentum import CANARY, UNIVERSE, metrics
 
 ROOT = Path(__file__).resolve().parents[1]
 TICKERS = sorted({t for tickers in UNIVERSE.values() for t in tickers.split()})
@@ -79,9 +79,17 @@ def score(table: pd.DataFrame, columns: dict[int, str], by_group: bool = False) 
     return total
 
 
+def three_factor(table: pd.DataFrame) -> pd.Series:
+    """ETFreplay-style relative strength: 40% 120-day return, 30% 60-day return,
+    30% low 60-day volatility (ranked low to high), as percentiles 0-100."""
+    return 100 * (0.4 * table['r120'].rank(pct=True) + 0.3 * table['r60'].rank(pct=True)
+                  + 0.3 * (-table['vol60']).rank(pct=True))
+
+
 def signals(frames: dict[str, pd.DataFrame], dates: pd.DatetimeIndex) -> pd.DataFrame:
     close = pd.DataFrame({t: f['close'] for t, f in frames.items()}).sort_index()
     ra = risk_adjusted(close)
+    vol60 = close.pct_change(fill_method=None).rolling(60).std() * np.sqrt(252)
     spy_sma200 = close['SPY'].rolling(200).mean()
     rows = []
     for i, date in enumerate(dates):
@@ -101,10 +109,16 @@ def signals(frames: dict[str, pd.DataFrame], dates: pd.DatetimeIndex) -> pd.Data
         table = table.dropna(subset=[f'ra{n}' for n, _ in WEIGHTS])
         table['score_risk'] = score(table, {n: f'ra{n}' for n, _ in WEIGHTS})
         table['score_group'] = score(table, {n: f'r{n}' for n, _ in WEIGHTS}, by_group=True)
+        table['vol60'] = vol60.loc[date].reindex(table.index)
+        table['score_3f'] = three_factor(table)
+        table['score_13612w'] = table['m13612w']
+        canary = [table.at[t, 'm13612w'] if t in table.index else np.nan for t in CANARY]
+        table['canary_bad'] = int(sum(v < 0 for v in canary)) if all(np.isfinite(canary)) else -1
         table['risk_off'] = bool(close['SPY'].loc[date] < spy_sma200.loc[date])
         table['date'] = date
         rows.append(table.reset_index()[['date', 'ticker', 'group', 'score', 'score_risk',
-                                         'score_group', 'setup', 'risk_off']])
+                                         'score_group', 'score_3f', 'score_13612w', 'setup', 'risk_off',
+                                         'rot_quadrant', 'beats_cash', 'canary_bad']])
         if i % 50 == 0:
             print(f'{date.date()}: {len(table)} ETFs', flush=True)
     return pd.concat(rows, ignore_index=True)
@@ -132,15 +146,43 @@ def portfolio(weights: pd.DataFrame, returns: pd.DataFrame, mask: pd.DataFrame |
 
 
 def top_weights(sig: pd.DataFrame, column: str, n: int, *, momentum_only=False, regime=False,
-                cash='BIL') -> pd.DataFrame:
-    out = {}
+                cash='BIL', rotation=False, absolute=False, buffer=0, canary=False) -> pd.DataFrame:
+    """Equal-weight top-n on each rebalance date. Options:
+
+    rotation: only ETFs in the Leading or Improving rotation quadrant.
+    absolute: a pick that does not beat BIL on 13612W momentum is held as BIL (dual momentum).
+    buffer:   keep a current holding while its rank stays within `buffer` (hold filter).
+    canary:   Keller DAA crash protection; half in BIL with one bad canary, all with two.
+    """
+    out, held = {}, []
     for date, day in sig.groupby('date'):
+        has_cash = cash in set(day['ticker'])
         if regime and day['risk_off'].iloc[0]:
-            out[date] = {cash: 1.0} if cash in set(day['ticker']) else {}
+            out[date] = {cash: 1.0} if has_cash else {}
+            held = []
             continue
         pool = day[day['setup'] == 'Momentum'] if momentum_only else day
-        picks = pool.nlargest(n, column)['ticker']
-        out[date] = {t: 1.0 / n for t in picks}  # unfilled slots stay in cash
+        if rotation:
+            pool = pool[pool['rot_quadrant'].isin(['Leading', 'Improving'])]
+        ranked = pool.dropna(subset=[column]).sort_values(column, ascending=False)['ticker'].tolist()
+        if buffer:
+            keep = [t for t in held if t in ranked[:buffer]]
+            picks = (keep + [t for t in ranked if t not in keep])[:n]
+        else:
+            picks = ranked[:n]
+        held = picks
+        beats = day.set_index('ticker')['beats_cash']
+        risk_share = 1.0
+        if canary:
+            bad = int(day['canary_bad'].iloc[0])
+            risk_share = 0.5 if bad == 1 else 0.0 if bad == 2 else 1.0
+        weights = {}
+        for t in picks:  # unfilled slots stay in cash
+            target = cash if absolute and has_cash and not bool(beats.get(t, False)) else t
+            weights[target] = weights.get(target, 0.0) + risk_share / n
+        if risk_share < 1.0 and has_cash:
+            weights[cash] = weights.get(cash, 0.0) + 1.0 - risk_share
+        out[date] = weights
     return pd.DataFrame.from_dict(out, orient='index').fillna(0.0).sort_index()
 
 
@@ -314,6 +356,19 @@ def report(frames, sig, tops, start) -> str:
             top_weights(sig, 'score', n), returns, mask=trend)
         strategies[f'Risk-adjusted ranks, top {n}, EMA5 > EMA20'] = portfolio(
             top_weights(sig, 'score_risk', n), returns, mask=trend)
+        if sig['score_13612w'].notna().any():  # needs a year of history per ETF
+            strategies[f'13612W momentum, top {n}'] = portfolio(top_weights(sig, 'score_13612w', n), returns)
+        strategies[f'3-factor (return + low vol), top {n}'] = portfolio(top_weights(sig, 'score_3f', n), returns)
+        strategies[f'Current score, top {n}, BIL if not beating BIL'] = portfolio(
+            top_weights(sig, 'score', n, absolute=True), returns)
+        strategies[f'Current score, top {n}, Leading/Improving only'] = portfolio(
+            top_weights(sig, 'score', n, rotation=True), returns)
+        strategies[f'Current score, top {n}, hold while in top {2 * n}'] = portfolio(
+            top_weights(sig, 'score', n, buffer=2 * n), returns)
+        strategies[f'Current score, top {n}, canary EEM/AGG'] = portfolio(
+            top_weights(sig, 'score', n, canary=True), returns)
+        strategies[f'3-factor, top {n}, hold while in top {2 * n}, canary'] = portfolio(
+            top_weights(sig, 'score_3f', n, buffer=2 * n, canary=True), returns)
     table = pd.DataFrame({k: stats(v) for k, v in strategies.items()}).T
     yearly = pd.DataFrame({k: (1 + v).groupby(v.index.year).prod() - 1 for k, v in strategies.items()}).T
 
@@ -331,10 +386,13 @@ def report(frames, sig, tops, start) -> str:
               '"t vs SPY" tests daily returns minus SPY. With this many variants, treat a single |t| near 2 as weak evidence.', '',
               '| Score | ' + ' | '.join(f'IC {h}d | t | Q5–Q1 {h}d' for h in HORIZONS) + ' |',
               '|---|' + '---:|---:|---:|' * len(HORIZONS)]
-    for col, label in (('score', 'Current'), ('score_risk', 'Risk-adjusted'), ('score_group', 'Within-group')):
+    for col, label in (('score', 'Current'), ('score_risk', 'Risk-adjusted'), ('score_group', 'Within-group'),
+                       ('score_3f', '3-factor'), ('score_13612w', '13612W')):
+        if not sig[col].notna().any():
+            continue
         cells = []
         for h in HORIZONS:
-            ic, spread, t = rank_ic(sig, close, col, h)
+            ic, spread, t = rank_ic(sig.dropna(subset=[col]), close, col, h)
             cells += [f'{ic:.3f}', f'{t:+.2f}', f'{spread:.2%}']
         lines.append(f'| {label} | ' + ' | '.join(cells) + ' |')
     lines += ['', '## Calendar-year returns', '', '| Strategy | ' + ' | '.join(str(y) for y in yearly.columns) + ' |',

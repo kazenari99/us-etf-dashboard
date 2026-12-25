@@ -67,18 +67,30 @@
           <p class="section-kicker">REGIME</p>
           <h2 id="regimeTitle">市场状态</h2>
           <p id="regimeCopy">正在分析市场宽度…</p>
+          <p id="regimeSignals" class="regime-signals" hidden></p>
         </div>
         <div class="breadth" id="breadthBars" aria-label="上涨比例"></div>
+      </section>
+
+      <section class="group-section" aria-label="资产组强弱">
+        <div class="section-title-row">
+          <div><p class="section-kicker">GROUP STRENGTH</p><h2>资产组强弱</h2></div>
+          <p>按组内评分中位数排序；收益为组内中位数。点击一组只看该组，再点一次取消。</p>
+        </div>
+        <div class="group-strip" id="groupStrip"></div>
       </section>
 
       <section class="dashboard-grid">
         <article class="panel scatter-panel">
           <div class="panel-head">
-            <div><p class="section-kicker">MOMENTUM MAP</p><h2>20日 × 60日动量象限</h2></div>
-            <div class="legend"><span><i class="cool"></i>120日弱</span><span><i class="hot"></i>120日强</span></div>
+            <div><p class="section-kicker" id="mapKicker">MOMENTUM MAP</p><h2 id="mapTitle">20日 × 60日动量象限</h2></div>
+            <div class="map-tools">
+              <div class="map-toggle" id="mapToggle" role="group" aria-label="图表视图" hidden><button type="button" data-map="return" class="active" aria-pressed="true">收益</button><button type="button" data-map="rotation" aria-pressed="false">轮动</button></div>
+              <div class="legend" id="mapLegend"><span><i class="cool"></i>120日弱</span><span><i class="hot"></i>120日强</span></div>
+            </div>
           </div>
           <div class="chart-wrap" id="scatterChart" role="img" aria-label="ETF 20日和60日收益散点图"></div>
-          <p class="chart-note">右上角代表短中期同步上涨；圆点越大，20日平均成交额越高。点击圆点查看交易参数。</p>
+          <p class="chart-note" id="mapNote">右上角代表短中期同步上涨；圆点越大，20日平均成交额越高。点击圆点查看交易参数。</p>
         </article>
 
         <article class="panel leader-panel">
@@ -112,6 +124,8 @@
             <dt>波动调整排名</dt><dd>同一套评分方法，但每段收益先除以同期波动；#1最好。仅供参考。</dd>
             <dt>ATR%</dt><dd>14日平均真实波幅占价格的比例，衡量日常波动大小。</dd>
             <dt>相对SPY</dt><dd>60日收益减去SPY的60日收益。</dd>
+            <dt>轮动</dt><dd>相对SPY的强弱比值在其50日均值之上为“强”、之下为“弱”；再看这个位置10日内是在变强还是变弱：强且变强=领先，强但变弱=转弱，弱且变弱=落后，弱但变强=改善。仅供参考，不影响评分。</dd>
+            <dt>13612W动量</dt><dd>(12×1个月收益 + 4×3个月 + 2×6个月 + 12个月) ÷ 4，相当于年化口径，近期权重更高。高于BIL（国库券）即“跑赢国库券”。仅供参考。</dd>
           </dl>
         </details>
         <div class="table-wrap" id="etfTableWrap">
@@ -121,7 +135,7 @@
               <th data-sort="close" class="num">收盘</th><th data-sort="r20" class="num">20日</th>
               <th data-sort="r60" class="num">60日</th><th data-sort="r120" class="num">120日</th>
               <th data-sort="rs60" class="num" title="60日收益减SPY的60日收益">相对SPY</th><th data-sort="atr_pct" class="num" title="14日平均真实波幅÷价格">ATR%</th>
-              <th data-sort="score" class="num" title="百分位加权评分加减趋势分，可超过100">评分</th><th data-sort="rank_chg5" class="num" title="5个交易日前到今天的名次变化">5日排名变化</th><th data-sort="mom12_1" class="num" title="12个月前到1个月前的涨跌幅，仅供参考">12-1动量</th><th data-sort="rank_risk" class="num" title="按收益÷波动重算的评分排名，#1最好，仅供参考">波动调整排名</th><th data-sort="setup">状态</th>
+              <th data-sort="score" class="num" title="百分位加权评分加减趋势分，可超过100">评分</th><th data-sort="rank_chg5" class="num" title="5个交易日前到今天的名次变化">5日排名变化</th><th data-sort="mom12_1" class="num" title="12个月前到1个月前的涨跌幅，仅供参考">12-1动量</th><th data-sort="rank_risk" class="num" title="按收益÷波动重算的评分排名，#1最好，仅供参考">波动调整排名</th><th data-sort="setup">状态</th><th data-sort="rot_rank" title="相对SPY的轮动象限：领先、转弱、落后、改善">轮动</th>
             </tr></thead>
             <tbody id="tableBody"></tbody>
           </table>

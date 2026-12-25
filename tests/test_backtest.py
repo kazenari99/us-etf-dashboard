@@ -22,6 +22,41 @@ def synthetic(tickers, days=420, seed=1):
 
 
 class BacktestTests(unittest.TestCase):
+    def day(self, date, scores, quadrants=None, beats=None, canary_bad=0):
+        tickers = list(scores) + ['BIL']
+        return pd.DataFrame({'date': pd.Timestamp(date), 'ticker': tickers,
+                             'score': [*scores.values(), -1.0], 'setup': 'Momentum', 'risk_off': False,
+                             'rot_quadrant': [(quadrants or {}).get(t, 'Leading') for t in tickers],
+                             'beats_cash': [(beats or {}).get(t, True) for t in tickers],
+                             'canary_bad': canary_bad})
+
+    def test_rotation_and_absolute_filters(self):
+        sig = self.day('2024-01-05', {'A': 3, 'B': 2, 'C': 1},
+                       quadrants={'A': 'Weakening'}, beats={'B': False})
+        rot = backtest.top_weights(sig, 'score', 2, rotation=True).iloc[0]
+        self.assertEqual(rot[rot > 0].to_dict(), {'B': 0.5, 'C': 0.5})
+        dual = backtest.top_weights(sig, 'score', 2, absolute=True).iloc[0]
+        self.assertEqual(dual[dual > 0].to_dict(), {'A': 0.5, 'BIL': 0.5})
+
+    def test_hold_buffer_keeps_a_holding_until_it_leaves_the_buffer(self):
+        sig = pd.concat([self.day('2024-01-05', {'A': 4, 'B': 3, 'C': 2, 'D': 1}),
+                         self.day('2024-01-12', {'C': 4, 'D': 3, 'A': 2, 'B': 1}),
+                         self.day('2024-01-19', {'C': 5, 'D': 4, 'B': 3, 'E': 2, 'A': 1})])
+        w = backtest.top_weights(sig, 'score', 2, buffer=3)
+        held = {d.date().isoformat(): sorted(r[r > 0].index) for d, r in w.iterrows()}
+        self.assertEqual(held['2024-01-05'], ['A', 'B'])
+        self.assertEqual(held['2024-01-12'], ['A', 'C'])   # A still 3rd: kept; B dropped to 4th
+        self.assertEqual(held['2024-01-19'], ['C', 'D'])   # A fell to 5th: replaced
+        plain = backtest.top_weights(sig, 'score', 2)
+        self.assertEqual(sorted(plain.iloc[1][plain.iloc[1] > 0].index), ['C', 'D'])
+
+    def test_canary_moves_half_or_all_to_cash(self):
+        for bad, cash in ((0, 0.0), (1, 0.5), (2, 1.0)):
+            w = backtest.top_weights(self.day('2024-01-05', {'A': 2, 'B': 1}, canary_bad=bad),
+                                     'score', 2, canary=True).iloc[0]
+            self.assertAlmostEqual(w.get('BIL', 0.0), cash)
+            self.assertAlmostEqual(w.sum(), 1.0)
+
     def test_weights_apply_after_lag_and_pay_costs(self):
         index = pd.bdate_range('2026-01-05', periods=5)
         returns = pd.DataFrame({'A': [0.0, 0.10, 0.10, 0.10, 0.10]}, index=index)

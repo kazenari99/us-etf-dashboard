@@ -5,6 +5,10 @@ import pandas as pd
 
 SKIP = 21          # 12-1 momentum skips the most recent month
 LONG_BARS = 253    # closes needed for 12-1 momentum
+ROT_BASE = 50      # rotation x: relative strength vs SPY against its own 50-session mean
+ROT_STEP = 10      # rotation y: change of x over the last 10 sessions
+CASH = "BIL"       # absolute-momentum hurdle
+CANARY = ("EEM", "AGG")  # Keller DAA canaries: emerging-market stocks and US bonds
 
 UNIVERSE = {
     "Broad": "SPY QQQ DIA IWM MDY RSP",
@@ -26,6 +30,43 @@ def atr14(frame: pd.DataFrame) -> pd.Series:
         axis=1,
     ).max(axis=1)
     return tr.rolling(14).mean()
+
+
+def m13612w(close: pd.Series) -> float:
+    """Keller's fast momentum: (12*r1m + 4*r3m + 2*r6m + r12m) / 4, months = 21 sessions.
+
+    Weights each month of the past year equally in return terms but reacts faster than
+    12-month momentum. NaN without a full year of closes.
+    """
+    if len(close) < LONG_BARS:
+        return np.nan
+    last = float(close.iloc[-1])
+    r = {m: last / float(close.iloc[-1 - 21 * m]) - 1 for m in (1, 3, 6, 12)}
+    return (12 * r[1] + 4 * r[3] + 2 * r[6] + r[12]) / 4
+
+
+def rotation(close: pd.Series, benchmark: pd.Series) -> tuple[pd.Series, pd.Series]:
+    """Relative rotation coordinates against the benchmark, both in percent.
+
+    x: how far the price ratio to the benchmark sits above (+) or below (-) its own
+       50-session average, i.e. whether the ETF is in a relative uptrend.
+    y: how much x changed over the last 10 sessions, i.e. whether that relative trend
+       is gaining (+) or losing (-) strength. Our own definition, not the proprietary
+       JdK RS-Ratio/RS-Momentum.
+    Series are aligned by position from the most recent close.
+    """
+    n = min(len(close), len(benchmark))
+    ratio = pd.Series(close.to_numpy(float)[-n:] / benchmark.to_numpy(float)[-n:])
+    x = 100 * (ratio / ratio.rolling(ROT_BASE).mean() - 1)
+    return x, x - x.shift(ROT_STEP)
+
+
+def quadrant(x: float, y: float) -> str:
+    if not (np.isfinite(x) and np.isfinite(y)):
+        return ""
+    if x >= 0:
+        return "Leading" if y >= 0 else "Weakening"
+    return "Improving" if y >= 0 else "Lagging"
 
 
 def metrics(frames: dict[str, pd.DataFrame]) -> pd.DataFrame:
@@ -61,6 +102,8 @@ def metrics(frames: dict[str, pd.DataFrame]) -> pd.DataFrame:
             ra[n] = r[n] / (sd * math.sqrt(n)) if sd > 0 else 0.0
         mom12_1 = (float(close.iloc[-1 - SKIP]) / float(close.iloc[-LONG_BARS]) - 1
                    if len(close) >= LONG_BARS else np.nan)
+        rot_x, rot_y = rotation(close, spy["close"])
+        rx, ry = float(rot_x.iloc[-1]), float(rot_y.iloc[-1])
         rows.append(
             {
                 "ticker": ticker,
@@ -93,9 +136,17 @@ def metrics(frames: dict[str, pd.DataFrame]) -> pd.DataFrame:
                 "ra20": ra[20],
                 "ra60": ra[60],
                 "ra120": ra[120],
+                "m13612w": m13612w(close),
+                "rot_x": rx,
+                "rot_y": ry,
+                "rot_quadrant": "Benchmark" if ticker == "SPY" else quadrant(rx, ry),
             }
         )
     result = pd.DataFrame(rows)
+    # Absolute momentum (dual momentum): beating T-bills, or zero when BIL is absent.
+    hurdle = result.loc[result["ticker"] == CASH, "m13612w"]
+    hurdle = float(hurdle.iloc[0]) if len(hurdle) and np.isfinite(hurdle.iloc[0]) else 0.0
+    result["beats_cash"] = result["m13612w"] > hurdle
     for n, weight in ((20, 0.30), (60, 0.40), (120, 0.30)):
         result[f"rank{n}"] = result[f"r{n}"].rank(pct=True)
         result[f"w{n}"] = weight * result[f"rank{n}"]

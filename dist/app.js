@@ -1,8 +1,13 @@
-const state = { history: null, data: [], filtered: [], sortKey: 'score', sortDir: -1, selected: null, setup: 'all', group: 'all', query: '' };
+const state = { history: null, data: [], filtered: [], sortKey: 'score', sortDir: -1, selected: null, setup: 'all', group: 'all', query: '', mapView: 'return' };
+try { if(localStorage.getItem('orbit-map-view')==='rotation') state.mapView='rotation'; } catch {}
 const $ = (s) => document.querySelector(s);
 const svgNS = 'http://www.w3.org/2000/svg';
 const groupNames = { Broad:'宽基', Sector:'行业板块', Industry:'细分行业', Thematic:'主题', Resources:'资源股', Commodity:'商品与另类', RealAsset:'实物资产', Factor:'因子', Bond:'债券', International:'国际市场' };
 const setupNames = { 'Momentum':'动量成立', 'Strong / wait pullback':'强势·等回踩', 'Pullback watch':'等待确认', 'Avoid / broken':'趋势破坏' };
+// Relative rotation vs SPY (our own formula; see scripts/momentum.py rotation()).
+const quadNames = { Leading:'领先', Weakening:'转弱', Lagging:'落后', Improving:'改善', Benchmark:'基准' };
+const quadClass = q => ({Leading:'q-lead',Weakening:'q-weak',Lagging:'q-lag',Improving:'q-imp'})[q]||'q-none';
+const quadChip = q => q&&quadNames[q]?`<span class="quad-chip ${quadClass(q)}">${quadNames[q]}</span>`:'—';
 
 // Chinese display labels describe each fund; not official legal names.
 const etfNames = {
@@ -109,7 +114,7 @@ function parseCSV(text) {
   }
   if(cell||row.length){ row.push(cell); rows.push(row); }
   const headers=rows.shift();
-  const numeric=new Set(['close','r20','r60','r120','rs20','rs60','rs120','atr14','atr_pct','vol20_ann','dist_ema_atr','from_high120','high20_prev','breakout_trigger','pullback_low','pullback_high','stop_ref','stop_pct','adtv20','score','ema20','sma50','sma120','mom12_1','score_risk','rank_risk']);
+  const numeric=new Set(['close','r20','r60','r120','rs20','rs60','rs120','atr14','atr_pct','vol20_ann','dist_ema_atr','from_high120','high20_prev','breakout_trigger','pullback_low','pullback_high','stop_ref','stop_pct','adtv20','score','ema20','sma50','sma120','mom12_1','score_risk','rank_risk','m13612w','rot_x','rot_y']);
   return rows.map(r=>Object.fromEntries(headers.map((h,i)=>[h,numeric.has(h)?Number(r[i]):r[i]])));
 }
 const pct = v => `${v>=0?'+':''}${(v*100).toFixed(1)}%`;
@@ -139,6 +144,32 @@ function renderKPIs(){
   }
   $('#regimeTitle').textContent=title;
   $('#regimeCopy').textContent=copy;
+  const chips=[];
+  if(ctx&&ctx.canary){
+    const c=ctx.canary, mode=c.bad===0?['进攻','positive']:c.bad===1?['半防守','wait']:['防守','negative'];
+    chips.push(`<span class="signal-chip ${mode[1]}" title="Keller DAA：EEM与AGG的13612W动量">金丝雀 EEM ${pct(c.EEM)} · AGG ${pct(c.AGG)} · ${c.bad}/2 动量为负 → ${mode[0]}</span>`);
+  }
+  if(ctx&&Number.isFinite(ctx.beats_cash))chips.push(`<span class="signal-chip" title="13612W动量高于BIL（1–3个月国库券）">${ctx.beats_cash}/${ctx.total-1} 跑赢国库券</span>`);
+  const rot=state.data.filter(x=>x.rot_quadrant&&x.rot_quadrant!=='Benchmark');
+  if(rot.length){const n=q=>rot.filter(x=>x.rot_quadrant===q).length;chips.push(`<span class="signal-chip">相对SPY：领先 ${n('Leading')} · 改善 ${n('Improving')} · 转弱 ${n('Weakening')} · 落后 ${n('Lagging')}</span>`);}
+  $('#regimeSignals').innerHTML=chips.join('');
+  $('#regimeSignals').hidden=!chips.length;
+}
+
+function median(values){const v=values.filter(Number.isFinite).sort((a,b)=>a-b);if(!v.length)return NaN;const m=v.length>>1;return v.length%2?v[m]:(v[m-1]+v[m])/2;}
+function renderGroups(){
+  const groups=[...new Set(state.data.map(x=>x.group))].map(g=>{
+    const rows=state.data.filter(x=>x.group===g);
+    return {g,n:rows.length,score:median(rows.map(x=>x.score)),r20:median(rows.map(x=>x.r20)),r60:median(rows.map(x=>x.r60)),r120:median(rows.map(x=>x.r120)),
+      mom:rows.filter(x=>x.setup==='Momentum').length,up:rows.filter(x=>x.rot_quadrant==='Leading'||x.rot_quadrant==='Improving').length,
+      hasRot:rows.some(x=>x.rot_quadrant)};
+  }).sort((a,b)=>b.score-a.score);
+  const max=Math.max(...groups.map(x=>x.score),1);
+  const hasRot=groups.some(x=>x.hasRot);
+  const head=`<div class="group-row group-head" aria-hidden="true"><span></span><span>资产组</span><span>评分中位数</span><span>20日</span><span>60日</span><span>120日</span><span>动量成立</span>${hasRot?'<span>领先+改善</span>':''}</div>`;
+  $('#groupStrip').classList.toggle('no-rot',!hasRot);
+  $('#groupStrip').innerHTML=head+groups.map((x,i)=>`<button type="button" class="group-row${state.group===x.g?' active':''}" data-group="${x.g}" aria-pressed="${state.group===x.g}"><span class="group-rank">${i+1}</span><span class="group-name">${groupNames[x.g]||x.g}<small>${x.n} 只 ETF</small></span><span class="group-bar"><span style="width:${Math.max(4,x.score/max*100)}%"></span><b>${x.score.toFixed(0)}</b></span>${[20,60,120].map(p=>`<span class="group-ret ${cls(x[`r${p}`])}"><small class="cell-label">${p}日</small>${pct(x[`r${p}`])}</span>`).join('')}<span class="group-count"><small class="cell-label">动量成立</small>${x.mom}/${x.n}</span>${hasRot?`<span class="group-count"><small class="cell-label">领先+改善</small>${x.up}/${x.n}</span>`:''}</button>`).join('');
+  document.querySelectorAll('#groupStrip .group-row').forEach(el=>el.addEventListener('click',()=>{const g=state.group===el.dataset.group?'all':el.dataset.group;state.group=g;$('#groupSelect').value=g;applyFilters();renderGroups();}));
 }
 
 function setupMatch(x){
@@ -155,9 +186,18 @@ function applyFilters(){
 }
 
 function renderScatter(){
+  const rotation=state.mapView==='rotation'&&state.data.some(x=>x.rot_quadrant);
+  document.querySelectorAll('#mapToggle button').forEach(b=>{const on=b.dataset.map===(rotation?'rotation':'return');b.classList.toggle('active',on);b.setAttribute('aria-pressed',String(on));});
+  $('#mapTitle').textContent=rotation?'相对 SPY 轮动图':'20日 × 60日动量象限';
+  $('#mapKicker').textContent=rotation?'ROTATION MAP':'MOMENTUM MAP';
+  $('#mapLegend').innerHTML=rotation?['Leading','Improving','Weakening','Lagging'].map(q=>`<span><i class="${quadClass(q)}"></i>${quadNames[q]}</span>`).join(''):'<span><i class="cool"></i>120日弱</span><span><i class="hot"></i>120日强</span>';
+  $('#mapNote').textContent=rotation?'横轴：相对SPY的强弱比值高于（右）或低于（左）其50日均值；纵轴：这个位置10日内在变强（上）还是变弱（下）。尾迹为过去4周每周一个点。顺时针轮动：改善→领先→转弱→落后。':'右上角代表短中期同步上涨；圆点越大，20日平均成交额越高。点击圆点查看交易参数。';
+  // Attribute changes are not observed by the translator, so localize here.
+  $('#scatterChart').setAttribute('aria-label',orbitI18n.localized(rotation?'ETF 相对SPY轮动散点图':'ETF 20日和60日收益散点图'));
+  if(rotation)return renderRotation();
   const host=$('#scatterChart'); host.innerHTML='';
   const data=state.filtered.length?state.filtered:[];
-  const W=Math.max(620,host.clientWidth||700),H=Math.max(300,Math.min(640,host.clientHeight||340)),m={l:48,r:22,t:18,b:42};
+  const W=Math.max(320,host.clientWidth||700),H=Math.max(300,Math.min(640,host.clientHeight||340)),m={l:48,r:22,t:18,b:42};
   const svg=document.createElementNS(svgNS,'svg'); svg.setAttribute('viewBox',`0 0 ${W} ${H}`); host.append(svg);
   if(!data.length){svg.innerHTML=`<text x="50%" y="50%" text-anchor="middle" style="fill:var(--muted)">没有符合条件的 ETF</text>`;return;}
   const xs=data.map(x=>x.r60*100),ys=data.map(x=>x.r20*100);
@@ -174,12 +214,16 @@ function renderScatter(){
   const candidates=[];
   const sorted=[...data].sort((a,b)=>a.adtv20-b.adtv20), labels=new Set([...data].sort((a,b)=>b.score-a.score).slice(0,12).map(x=>x.ticker));
   sorted.forEach(x=>{
-    const t=Math.max(0,Math.min(1,(x.r120+.15)/.7)); const r=5+Math.max(0,Math.min(7,Math.log10(Math.max(x.adtv20,1e6)/1e6)*1.3));
+    const t=Math.max(0,Math.min(1,(x.r120+.15)/.7)); const r=(W<500?.72:1)*(5+Math.max(0,Math.min(7,Math.log10(Math.max(x.adtv20,1e6)/1e6)*1.3)));
     const dot=document.createElementNS(svgNS,'circle');dot.setAttribute('cx',xp(x.r60*100));dot.setAttribute('cy',yp(x.r20*100));dot.setAttribute('r',r);dot.style.fill=t<.5?`color-mix(in oklab, var(--red) ${Math.round((1-2*t)*100)}%, var(--faint))`:`color-mix(in oklab, var(--green) ${Math.round((2*t-1)*100)}%, var(--faint))`;dot.setAttribute('fill-opacity','.78');dot.style.stroke='var(--panel)';dot.setAttribute('class','dot');dot.setAttribute('tabindex','0');
     dot.addEventListener('click',()=>openDrawer(x)); dot.addEventListener('mouseenter',e=>showTip(e,x));dot.addEventListener('mousemove',moveTip);dot.addEventListener('mouseleave',hideTip);svg.append(dot);
     if(labels.has(x.ticker))candidates.push({x,cx:xp(x.r60*100),cy:yp(x.r20*100),r});
   });
-  // Place labels best-score first; skip any that would overlap a placed label or leave the plot.
+  placeLabels(svg,candidates,m,W);
+}
+
+// Place labels best-score first; skip any that would overlap a placed label or leave the plot.
+function placeLabels(svg,candidates,m,W){
   const placed=[],cw=7.2,lh=12;
   candidates.sort((a,b)=>b.x.score-a.x.score).forEach(c=>{
     const w=c.x.ticker.length*cw;
@@ -193,6 +237,47 @@ function renderScatter(){
   });
 }
 
+function svgEl(tag,attrs,parent){const el=document.createElementNS(svgNS,tag);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v);if(parent)parent.append(el);return el;}
+function renderRotation(){
+  const host=$('#scatterChart'); host.innerHTML='';
+  const data=state.filtered.filter(x=>x.rot_quadrant&&x.rot_quadrant!=='Benchmark'&&Number.isFinite(x.rot_x)&&Number.isFinite(x.rot_y));
+  const W=Math.max(320,host.clientWidth||700),H=Math.max(300,Math.min(640,host.clientHeight||340)),m={l:48,r:22,t:18,b:42};
+  const svg=svgEl('svg',{viewBox:`0 0 ${W} ${H}`},host);
+  if(!data.length){svg.innerHTML=`<text x="50%" y="50%" text-anchor="middle" style="fill:var(--muted)">没有符合条件的 ETF</text>`;return;}
+  const tails=(state.history&&state.history.rotation)||{};
+  const labels=new Set([...data].sort((a,b)=>b.score-a.score).slice(0,12).map(x=>x.ticker));
+  const pts=data.flatMap(x=>[[x.rot_x,x.rot_y],...(labels.has(x.ticker)?tails[x.ticker]||[]:[])]);
+  // Symmetric axes keep SPY (0,0) at the centre so the four quadrants read at a glance.
+  const xr=Math.max(2,...pts.map(p=>Math.abs(p[0])))*1.08, yr=Math.max(1,...pts.map(p=>Math.abs(p[1])))*1.08;
+  const xp=v=>m.l+(v+xr)/(2*xr)*(W-m.l-m.r), yp=v=>H-m.b-(v+yr)/(2*yr)*(H-m.t-m.b);
+  const quads=[['Improving',-xr,0,yr],['Leading',0,xr,yr],['Lagging',-xr,0,-yr],['Weakening',0,xr,-yr]];
+  quads.forEach(([q,x0,x1,y])=>{
+    svgEl('rect',{x:xp(Math.min(x0,x1)),y:yp(Math.max(0,y)),width:Math.abs(xp(x1)-xp(x0)),height:Math.abs(yp(y)-yp(0)),class:`quad-bg ${quadClass(q)}`},svg);
+    const left=x0<0, top=y>0;
+    svgEl('text',{x:left?m.l+8:W-m.r-8,y:top?m.t+16:H-m.b-8,'text-anchor':left?'start':'end',class:`quad-label ${quadClass(q)}`},svg).textContent=quadNames[q];
+  });
+  for(let i=0;i<=4;i++){
+    const xv=-xr+2*xr*i/4,yv=-yr+2*yr*i/4;
+    svgEl('line',{x1:xp(xv),x2:xp(xv),y1:m.t,y2:H-m.b,class:i===2?'zero-line':'grid-line'},svg);
+    svgEl('text',{x:xp(xv),y:H-16,'text-anchor':'middle',class:'axis-label'},svg).textContent=`${xv>0?'+':''}${xv.toFixed(1)}%`;
+    svgEl('line',{x1:m.l,x2:W-m.r,y1:yp(yv),y2:yp(yv),class:i===2?'zero-line':'grid-line'},svg);
+    svgEl('text',{x:m.l-9,y:yp(yv)+4,'text-anchor':'end',class:'axis-label'},svg).textContent=`${yv>0?'+':''}${yv.toFixed(1)}`;
+  }
+  svgEl('text',{x:(m.l+W-m.r)/2,y:H-1,'text-anchor':'middle',class:'axis-label'},svg).textContent='相对趋势（较50日均值）→';
+  const candidates=[];
+  data.forEach(x=>{const t=tails[x.ticker];if(!labels.has(x.ticker)||!t||t.length<2)return;
+    svgEl('polyline',{points:t.map(p=>`${xp(p[0]).toFixed(1)},${yp(p[1]).toFixed(1)}`).join(' '),class:`rot-tail ${quadClass(x.rot_quadrant)}`},svg);
+    t.slice(0,-1).forEach(p=>svgEl('circle',{cx:xp(p[0]),cy:yp(p[1]),r:2.2,class:`rot-step ${quadClass(x.rot_quadrant)}`},svg));});
+  [...data].sort((a,b)=>a.adtv20-b.adtv20).forEach(x=>{
+    const r=(W<500?.72:1)*(5+Math.max(0,Math.min(7,Math.log10(Math.max(x.adtv20,1e6)/1e6)*1.3)));
+    const dot=svgEl('circle',{cx:xp(x.rot_x),cy:yp(x.rot_y),r,class:`dot rot-dot ${quadClass(x.rot_quadrant)}`,tabindex:'0','aria-label':`${x.ticker} ${quadNames[x.rot_quadrant]}`},svg);
+    dot.addEventListener('click',()=>openDrawer(x));dot.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openDrawer(x);}});
+    dot.addEventListener('mouseenter',e=>showTip(e,x));dot.addEventListener('mousemove',moveTip);dot.addEventListener('mouseleave',hideTip);
+    if(labels.has(x.ticker))candidates.push({x,cx:xp(x.rot_x),cy:yp(x.rot_y),r});
+  });
+  placeLabels(svg,candidates,m,W);
+}
+
 function renderLeaders(){
   const top=[...state.filtered].sort((a,b)=>b.score-a.score).slice(0,10),max=Math.max(...top.map(x=>x.score),1);
   const seen=new Set();
@@ -203,20 +288,20 @@ function renderLeaders(){
 
 function renderOpportunities(){
   const picks=state.data.filter(x=>x.setup==='Momentum').sort((a,b)=>b.score-a.score).slice(0,5);
-  $('#opportunityGrid').innerHTML=picks.map(x=>`<article class="opp-card" data-code="${x.ticker}"><div class="opp-top"><span class="opp-identity"><span class="opp-code">${x.ticker}</span><span class="opp-name">${etfName(x.ticker)}</span></span><span class="opp-price">$${price(x.close)}</span></div><span class="status-chip">${setupNames[x.setup]}</span><div class="return-row">${[20,60,120].map(p=>`<div class="return-cell"><span>${p}日</span><strong class="${cls(x[`r${p}`])}">${pct(x[`r${p}`])}</strong></div>`).join('')}</div><div class="level-row"><span>回踩区</span><b>${price(x.pullback_low)}–${price(x.pullback_high)}</b></div><div class="level-row"><span>突破触发</span><b>${price(x.breakout_trigger)}</b></div><div class="level-row"><span>失效参考</span><b>${price(x.stop_ref)}</b></div></article>`).join('');
+  $('#opportunityGrid').innerHTML=picks.map(x=>`<article class="opp-card" data-code="${x.ticker}"><div class="opp-top"><span class="opp-identity"><span class="opp-code">${x.ticker}</span><span class="opp-name">${etfName(x.ticker)}</span></span><span class="opp-price">$${price(x.close)}</span></div><span class="status-chip">${setupNames[x.setup]}</span>${x.rot_quadrant&&quadNames[x.rot_quadrant]?` ${quadChip(x.rot_quadrant)}`:''}<div class="return-row">${[20,60,120].map(p=>`<div class="return-cell"><span>${p}日</span><strong class="${cls(x[`r${p}`])}">${pct(x[`r${p}`])}</strong></div>`).join('')}</div><div class="level-row"><span>回踩区</span><b>${price(x.pullback_low)}–${price(x.pullback_high)}</b></div><div class="level-row"><span>突破触发</span><b>${price(x.breakout_trigger)}</b></div><div class="level-row"><span>失效参考</span><b>${price(x.stop_ref)}</b></div></article>`).join('');
   document.querySelectorAll('.opp-card').forEach(el=>el.addEventListener('click',()=>openDrawer(state.data.find(x=>x.ticker===el.dataset.code))));
 }
 
 function renderTable(){
   $('#resultCount').textContent=`显示 ${state.filtered.length} / ${state.data.length} 只`;
-  $('#tableBody').innerHTML=state.filtered.map(x=>`<tr data-code="${x.ticker}" tabindex="0" aria-label="${x.ticker} ${etfName(x.ticker)}"><td class="ticker-cell"><span class="ticker-code"><button type="button" class="etf-star${starred.has(x.ticker)?' selected':''}" data-star="${x.ticker}" aria-label="${x.ticker} ★" aria-pressed="${starred.has(x.ticker)}">★</button>${x.ticker}</span><span class="ticker-name">${etfName(x.ticker)}</span></td><td class="group-label">${groupNames[x.group]||x.group}</td><td class="num">${price(x.close)}</td><td class="num ${cls(x.r20)}">${pct(x.r20)}</td><td class="num ${cls(x.r60)}">${pct(x.r60)}</td><td class="num ${cls(x.r120)}">${pct(x.r120)}</td><td class="num ${cls(x.rs60)}">${pct(x.rs60)}</td><td class="num">${(x.atr_pct*100).toFixed(1)}%</td><td class="num score-cell">${x.score.toFixed(1)}</td><td class="num ${x.rank_chg5>0?'positive':x.rank_chg5<0?'negative':''}">${rankChange(x.rank_chg5)}</td><td class="num ${Number.isFinite(x.mom12_1)?cls(x.mom12_1):''}">${Number.isFinite(x.mom12_1)?pct(x.mom12_1):'—'}</td><td class="num">${Number.isFinite(x.rank_risk)?`#${x.rank_risk}`:'—'}</td><td><span class="table-chip ${statusClass(x.setup)}">${setupNames[x.setup]}</span></td></tr>`).join('');
+  $('#tableBody').innerHTML=state.filtered.map(x=>`<tr data-code="${x.ticker}" tabindex="0" aria-label="${x.ticker} ${etfName(x.ticker)}"><td class="ticker-cell"><span class="ticker-code"><button type="button" class="etf-star${starred.has(x.ticker)?' selected':''}" data-star="${x.ticker}" aria-label="${x.ticker} ★" aria-pressed="${starred.has(x.ticker)}">★</button>${x.ticker}</span><span class="ticker-name">${etfName(x.ticker)}</span></td><td class="group-label">${groupNames[x.group]||x.group}</td><td class="num">${price(x.close)}</td><td class="num ${cls(x.r20)}">${pct(x.r20)}</td><td class="num ${cls(x.r60)}">${pct(x.r60)}</td><td class="num ${cls(x.r120)}">${pct(x.r120)}</td><td class="num ${cls(x.rs60)}">${pct(x.rs60)}</td><td class="num">${(x.atr_pct*100).toFixed(1)}%</td><td class="num score-cell">${x.score.toFixed(1)}</td><td class="num ${x.rank_chg5>0?'positive':x.rank_chg5<0?'negative':''}">${rankChange(x.rank_chg5)}</td><td class="num ${Number.isFinite(x.mom12_1)?cls(x.mom12_1):''}">${Number.isFinite(x.mom12_1)?pct(x.mom12_1):'—'}</td><td class="num">${Number.isFinite(x.rank_risk)?`#${x.rank_risk}`:'—'}</td><td><span class="table-chip ${statusClass(x.setup)}">${setupNames[x.setup]}</span></td><td>${quadChip(x.rot_quadrant)}</td></tr>`).join('');
   document.querySelectorAll('#tableBody tr').forEach(el=>el.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target===el){e.preventDefault();openDrawer(state.data.find(x=>x.ticker===el.dataset.code));}}));
   document.querySelectorAll('#tableBody tr').forEach(el=>el.addEventListener('click',e=>{const star=e.target.closest('[data-star]');if(star){e.stopPropagation();toggleStar(star.dataset.star);return;}openDrawer(state.data.find(x=>x.ticker===el.dataset.code));}));
 }
 
 function openDrawer(x){
   if(!x)return; state.selected=x;
-  $('#drawerContent').innerHTML=`<p class="section-kicker">ETF DETAIL</p><h2 class="detail-code">${x.ticker}</h2><p class="detail-meta">${etfName(x.ticker)}</p><p class="detail-meta">${groupNames[x.group]||x.group} · ${x.date} · 收盘 $${price(x.close)}</p><div class="detail-score"><b>${x.score.toFixed(1)}</b><span>综合动量评分</span></div><div class="detail-grid">${[["20日收益",pct(x.r20),cls(x.r20)],["60日收益",pct(x.r60),cls(x.r60)],["120日收益",pct(x.r120),cls(x.r120)],["60日相对SPY",pct(x.rs60),cls(x.rs60)],["ATR / 价格",`${(x.atr_pct*100).toFixed(2)}%`,''],["距120日高点",pct(x.from_high120),cls(x.from_high120)],["12-1动量",Number.isFinite(x.mom12_1)?pct(x.mom12_1):"—",Number.isFinite(x.mom12_1)?cls(x.mom12_1):""],["波动调整排名",Number.isFinite(x.rank_risk)?`#${x.rank_risk} / ${state.data.length}`:"—",""]].map(v=>`<div class="detail-stat"><span>${v[0]}</span><b class="${v[2]}">${v[1]}</b></div>`).join('')}</div>${historyBlock(x)}<div class="trade-plan"><h3>${setupNames[x.setup]}</h3><div class="trade-step"><i>01</i><div>等待价格进入回踩观察区 <b>${price(x.pullback_low)}–${price(x.pullback_high)}</b>，观察是否止跌。</div></div><div class="trade-step"><i>02</i><div>趋势延续的突破触发参考为 <b>${price(x.breakout_trigger)}</b>。</div></div><div class="trade-step"><i>03</i><div>结构失效参考 <b>${price(x.stop_ref)}</b>；当前至该位置约 <b>${pct(x.stop_pct)}</b>。</div></div></div>`;
+  $('#drawerContent').innerHTML=`<p class="section-kicker">ETF DETAIL</p><h2 class="detail-code">${x.ticker}</h2><p class="detail-meta">${etfName(x.ticker)}</p><p class="detail-meta">${groupNames[x.group]||x.group} · ${x.date} · 收盘 $${price(x.close)}</p><div class="detail-score"><b>${x.score.toFixed(1)}</b><span>综合动量评分</span></div><div class="detail-grid">${[["20日收益",pct(x.r20),cls(x.r20)],["60日收益",pct(x.r60),cls(x.r60)],["120日收益",pct(x.r120),cls(x.r120)],["60日相对SPY",pct(x.rs60),cls(x.rs60)],["ATR / 价格",`${(x.atr_pct*100).toFixed(2)}%`,''],["距120日高点",pct(x.from_high120),cls(x.from_high120)],["12-1动量",Number.isFinite(x.mom12_1)?pct(x.mom12_1):"—",Number.isFinite(x.mom12_1)?cls(x.mom12_1):""],["波动调整排名",Number.isFinite(x.rank_risk)?`#${x.rank_risk} / ${state.data.length}`:"—",""],...(x.rot_quadrant?[["相对SPY轮动",quadNames[x.rot_quadrant]||"—",""],["相对趋势",Number.isFinite(x.rot_x)?`${x.rot_x>=0?'+':''}${x.rot_x.toFixed(1)}%`:"—",Number.isFinite(x.rot_x)?cls(x.rot_x):""],["相对动量（10日）",Number.isFinite(x.rot_y)?`${x.rot_y>=0?'+':''}${x.rot_y.toFixed(1)}`:"—",Number.isFinite(x.rot_y)?cls(x.rot_y):""],["13612W动量（年化）",Number.isFinite(x.m13612w)?pct(x.m13612w):"—",Number.isFinite(x.m13612w)?cls(x.m13612w):""],["跑赢国库券",x.beats_cash==='True'?"高于BIL":x.beats_cash==='False'?"低于BIL":"—",x.beats_cash==='True'?'positive':x.beats_cash==='False'?'negative':""]]:[])].map(v=>`<div class="detail-stat"><span>${v[0]}</span><b class="${v[2]}">${v[1]}</b></div>`).join('')}</div>${historyBlock(x)}<div class="trade-plan"><h3>${setupNames[x.setup]}</h3><div class="trade-step"><i>01</i><div>等待价格进入回踩观察区 <b>${price(x.pullback_low)}–${price(x.pullback_high)}</b>，观察是否止跌。</div></div><div class="trade-step"><i>02</i><div>趋势延续的突破触发参考为 <b>${price(x.breakout_trigger)}</b>。</div></div><div class="trade-step"><i>03</i><div>结构失效参考 <b>${price(x.stop_ref)}</b>；当前至该位置约 <b>${pct(x.stop_pct)}</b>。</div></div></div>`;
   $('#drawerContent').insertAdjacentHTML('beforeend',renderFundContext(x));
   if(!$('#detailDrawer').classList.contains('open'))state.returnFocus=document.activeElement;
   $('#detailDrawer').classList.add('open');$('#drawerBackdrop').classList.add('open');$('#detailDrawer').setAttribute('aria-hidden','false');
@@ -234,7 +319,7 @@ function openFromHash(){
   const m=location.hash.match(/^#etf=([A-Za-z0-9.\-]{1,10})$/); if(!m)return;
   const x=state.data.find(r=>r.ticker===m[1].toUpperCase()); if(x)openDrawer(x);
 }
-function showTip(e,x){$('#tooltip').innerHTML=`<b>${x.ticker}</b> · 评分 ${x.score.toFixed(1)}<br>20D ${pct(x.r20)} · 60D ${pct(x.r60)} · 120D ${pct(x.r120)}`;$('#tooltip').style.display='block';moveTip(e);}
+function showTip(e,x){$('#tooltip').innerHTML=`<b>${x.ticker}</b> · 评分 ${x.score.toFixed(1)}<br>20D ${pct(x.r20)} · 60D ${pct(x.r60)} · 120D ${pct(x.r120)}${x.rot_quadrant&&quadNames[x.rot_quadrant]?`<br>相对SPY：${quadNames[x.rot_quadrant]}`:''}`;$('#tooltip').style.display='block';moveTip(e);}
 function moveTip(e){$('#tooltip').style.left=`${Math.min(innerWidth-230,e.clientX+13)}px`;$('#tooltip').style.top=`${e.clientY+13}px`;}
 function hideTip(){$('#tooltip').style.display='none';}
 
@@ -244,6 +329,8 @@ function bind(){
   $('#colToggle').addEventListener('click',e=>{const on=$('#etfTableWrap').classList.toggle('all-cols');e.currentTarget.setAttribute('aria-pressed',String(on));e.currentTarget.textContent=on?'只看主要列':'显示全部列';});
   document.querySelectorAll('#setupFilter button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('#setupFilter button').forEach(x=>x.classList.remove('active'));b.classList.add('active');state.setup=b.dataset.setup;applyFilters();}));
   document.querySelectorAll('#etfView th[data-sort]').forEach(th=>th.addEventListener('click',()=>{const key=th.dataset.sort;state.sortDir=state.sortKey===key?-state.sortDir:(['ticker','group','setup','rank_risk'].includes(key)?1:-1);state.sortKey=key;applyFilters();}));
+  document.querySelectorAll('#mapToggle button').forEach(b=>b.addEventListener('click',()=>{state.mapView=b.dataset.map;try{localStorage.setItem('orbit-map-view',state.mapView);}catch{}renderScatter();}));
+  $('#groupSelect').addEventListener('change',renderGroups);
   $('#drawerClose').addEventListener('click',closeDrawer);$('#drawerBackdrop').addEventListener('click',closeDrawer);addEventListener('keydown',e=>{if(e.key==='Escape')closeDrawer();});
   let timer;addEventListener('resize',()=>{clearTimeout(timer);timer=setTimeout(renderScatter,120);});
   // The chart card stretches to the leaders column; redraw when its box actually changes size.
@@ -290,6 +377,7 @@ async function init(){
     const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(csv)))).map(b=>b.toString(16).padStart(2,'0')).join('');
     if(digest!==meta.sha256)throw new Error('页面正在更新，请刷新后重试');
     state.data=parseCSV(csv); state.filtered=[...state.data];
+    state.data.forEach(x=>{x.rot_rank={Leading:4,Improving:3,Weakening:2,Lagging:1}[x.rot_quadrant]??NaN;});
     if(state.data.length!==meta.count||state.data.some(r=>r.date!==meta.asof))throw new Error('快照日期或数量不一致');
     await loadHistory(meta.asof);
     $('#asOf').textContent=`数据截止 ${meta.asof} · ${meta.source} 日线`;
@@ -298,7 +386,8 @@ async function init(){
     $('#dataQuality').textContent=`${meta.count}/${meta.expected_count} 只完整 · 最近成功快照 ${generated} 东京时间 · ${meta.source==='Yahoo Finance'?'分红/拆股复权 · 美股交易日次日东京07:00起更新，Yahoo数据未定稿时15:00补抓':meta.source==='Stooq'?'Yahoo 不可用，已使用备用数据源 Stooq':'本地快照'}${stale?' · 已超过4天未更新，请查看运行记录':''}`;
     $('#dataQuality').classList.toggle('stale',stale);
     const groups=[...new Set(state.data.map(x=>x.group))];$('#groupSelect').innerHTML+=[...groups].map(g=>`<option value="${g}">${groupNames[g]||g}</option>`).join('');
-    renderKPIs();renderOpportunities();bind();applyFilters();openFromHash();
+    $('#mapToggle').hidden=!state.data.some(x=>x.rot_quadrant);
+    renderKPIs();renderGroups();renderOpportunities();bind();applyFilters();openFromHash();
     addEventListener('hashchange',openFromHash);
   }catch(err){document.querySelector('#etfView').innerHTML=`<div class="error-state"><h2>数据载入失败</h2><p>${err.message}</p></div>`;}
 }
