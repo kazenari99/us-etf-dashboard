@@ -160,7 +160,10 @@ def metrics(frames: dict[str, pd.DataFrame]) -> pd.DataFrame:
     risk -= np.where(result["dist_ema_atr"] > 2.5, 8, 0)
     result["score_risk"] = risk
     result["rank_risk"] = result["score_risk"].rank(ascending=False, method="min")
-    result["setup"] = "Avoid / broken"
+    # Broken needs evidence: below both the 50- and 120-day average. Everything else that
+    # meets no setup is only "Mixed" (e.g. above both averages but down over 60 days).
+    below = (result["close"] < result["sma50"]) & (result["close"] < result["sma120"])
+    result["setup"] = np.where(below, "Avoid / broken", "Mixed")
     strong = (
         (result[["r20", "r60", "r120"]] > 0).all(axis=1)
         & result["trend_aligned"]

@@ -241,7 +241,24 @@ class RefreshTests(unittest.TestCase):
             for key, value in expected.items():
                 if key in row and isinstance(value, (int,float)) and not isinstance(value, bool):
                     self.assertAlmostEqual(row[key], value, places=10, msg=key)
-            self.assertEqual(row['setup'], expected['setup'])
+            # The original model called everything without a setup broken; "Mixed" splits that group.
+            setup = 'Avoid / broken' if row['setup'] == 'Mixed' else row['setup']
+            self.assertEqual(setup, expected['setup'])
+
+    def test_broken_means_below_both_averages(self):
+        days = pd.bdate_range('2025-01-01', periods=300)
+        def frame(close):
+            close = np.asarray(close, float)
+            return pd.DataFrame({'time_key': days, 'open': close, 'high': close * 1.01, 'low': close * .99,
+                                 'close': close, 'volume': 1e6})
+        rows = metrics({'SPY': frame(np.linspace(100, 110, 300)),
+                        'QQQ': frame(np.linspace(200, 100, 300)),                    # steady fall
+                        'DIA': frame([*np.linspace(200, 100, 270), *np.linspace(101, 130, 30)]),  # sharp rebound
+                        }).set_index('ticker')
+        self.assertEqual(rows.loc['QQQ', 'setup'], 'Avoid / broken')
+        self.assertGreater(rows.loc['DIA', 'close'], rows.loc['DIA', 'sma120'])
+        self.assertLess(rows.loc['DIA', 'r120'], 0)
+        self.assertEqual(rows.loc['DIA', 'setup'], 'Mixed')
 
 if __name__ == '__main__':
     unittest.main()

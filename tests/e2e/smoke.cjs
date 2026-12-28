@@ -183,6 +183,15 @@ await step('stock screener tab renders', async () => {
   await close();
 });
 
+await step('stock tab stays hidden while the list is over a week old', async () => {
+  const { page, errors, close } = await open(browser, legacy);
+  await page.waitForFunction(() => document.querySelector('#stockStatus').classList.contains('stale'));
+  assert.equal(await page.isVisible('[data-view="stocks"]'), false);
+  assert.equal(await page.isVisible('[data-view="vix"]'), true);
+  assert.deepEqual(errors, []);
+  await close();
+});
+
 await step('VIX watch tab renders and keeps status in the browser', async () => {
   const { page, errors, close } = await open(browser, current);
   await page.click('[data-view="vix"]');

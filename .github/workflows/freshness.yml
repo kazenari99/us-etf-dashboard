@@ -1,6 +1,7 @@
 name: Data freshness
-# Opens one `data-stale` issue when a published site lags the NYSE calendar by 2+
-# sessions, keeps its body current while stale, and closes it once data is fresh.
+# Opens one `data-stale` issue when a published ETF site lags the NYSE calendar by 2+
+# sessions, and a separate `stocks-stale` issue for the third-party stock list (3+).
+# Keeps each body current while stale, and closes it once data is fresh.
 # Watch that issue instead of individual workflow-failure emails.
 on:
   schedule:
@@ -30,20 +31,25 @@ jobs:
       - name: Compare live snapshots with the NYSE calendar
         id: check
         run: python scripts/check_freshness.py
-      - name: Open or update the stale-data issue
-        if: ${{ steps.check.outputs.stale == 'true' }}
+      - name: Open, update or close one issue per kind of data
+        env:
+          ETF_STALE: ${{ steps.check.outputs.stale }}
+          STOCKS_STALE: ${{ steps.check.outputs.stocks_stale }}
         run: |
-          gh label create data-stale --color B60205 --description 'Published ETF data is behind the NYSE calendar' --force
-          number=$(gh issue list --label data-stale --state open --json number --jq '.[0].number')
-          if [ -z "$number" ]; then
-            gh issue create --title 'Published ETF data is stale' --label data-stale --body-file freshness.md
-          else
-            # Editing the body keeps it current without a notification on every check.
-            gh issue edit "$number" --body-file freshness.md
-          fi
-      - name: Close the stale-data issue once data is fresh
-        if: ${{ steps.check.outputs.stale == 'false' }}
-        run: |
-          for number in $(gh issue list --label data-stale --state open --json number --jq '.[].number'); do
-            gh issue close "$number" --comment "Data is fresh again. $(tail -n +3 freshness.md | head -n 4 | tr '\n' ' ')"
-          done
+          sync_issue() {  # stale? label title report
+            local number
+            number=$(gh issue list --label "$2" --state open --json number --jq '.[0].number // empty')
+            if [ "$1" = true ]; then
+              gh label create "$2" --color B60205 --description "$3" --force
+              if [ -z "$number" ]; then
+                gh issue create --title "$3" --label "$2" --body-file "$4"
+              else
+                # Editing the body keeps it current without a notification on every check.
+                gh issue edit "$number" --body-file "$4"
+              fi
+            elif [ "$1" = false ] && [ -n "$number" ]; then
+              gh issue close "$number" --comment "Data is fresh again. $(tail -n +3 "$4" | head -n 4 | tr '\n' ' ')"
+            fi
+          }
+          sync_issue "$ETF_STALE" data-stale 'Published ETF data is stale' freshness.md
+          sync_issue "$STOCKS_STALE" stocks-stale 'Third-party stock list is stale' freshness-stocks.md

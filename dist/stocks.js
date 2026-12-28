@@ -52,6 +52,9 @@
     const pending=payload.session_date<payload.expected_session, failed=payload.fetch_status!=='ok';
     const retrieved=payload.fetched_at?new Date(payload.fetched_at).toLocaleString('zh-CN',{timeZone:'Asia/Tokyo',hour12:false}):'—';
     $('stockStatus').textContent=`数据交易日 ${payload.session_date||'—'}，抓取时间 ${retrieved} 东京时间，${failed?'源站抓取失败，保留上次快照':pending?'源站尚未更新至ETF交易日':'源站快照已同步'}${pending?' '+payload.expected_session:''}`;
-    $('stockStatus').classList.toggle('stale',pending||failed);render();
+    $('stockStatus').classList.toggle('stale',pending||failed);
+    // The tab starts hidden and appears only while the third-party list is at most a week behind.
+    const behind=(Date.parse(payload.expected_session)-Date.parse(payload.session_date))/864e5;
+    document.querySelector('[data-view="stocks"]').hidden=!(behind<=7);render();
   }catch(e){$('stockStatus').textContent='暂无数据：'+e.message;$('stockStatus').classList.add('stale');render();}})();
 })();

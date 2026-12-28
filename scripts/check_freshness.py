@@ -2,16 +2,18 @@
 
 Reads snapshot_meta.json from each published site and counts completed NYSE
 sessions after its `asof`. A lag of one session is normal (the morning run may
-still be pending); STALE_SESSIONS or more is stale.
+still be pending); STALE_SESSIONS or more is stale. The third-party stock list is
+judged separately, so its outages never hide a stale ETF site.
 
-Writes `stale=true|false` to GITHUB_OUTPUT and a markdown report to the path in
-FRESHNESS_REPORT (default freshness.md).
+Writes `stale` and `stocks_stale` (true|false) to GITHUB_OUTPUT and the reports to
+freshness.md and freshness-stocks.md.
 """
 from __future__ import annotations
 
 import json
 import os
 from datetime import datetime, timezone
+from pathlib import Path
 from urllib.request import Request, urlopen
 
 import pandas as pd
@@ -39,9 +41,7 @@ def fetch_asof(url: str) -> str:
         return json.load(response)['asof']
 
 
-def evaluate(results: dict[str, str | None], sessions: pd.DatetimeIndex,
-             stocks: tuple[str | None, str] | None = None) -> tuple[bool, list[str]]:
-    """`stocks` = (session_date, fetch_status) of the published stock list, if checked."""
+def evaluate(results: dict[str, str | None], sessions: pd.DatetimeIndex) -> tuple[bool, list[str]]:
     latest = sessions[-1].date()
     lines = [f'Latest completed NYSE session: **{latest}** (stale at {STALE_SESSIONS}+ sessions behind)', '',
              '| Site | Published session | Sessions behind |', '|---|---|---:|']
@@ -54,18 +54,19 @@ def evaluate(results: dict[str, str | None], sessions: pd.DatetimeIndex,
         behind = lag(asof, sessions)
         stale |= behind >= STALE_SESSIONS
         lines.append(f'| {site} | {asof} | {behind} |')
-    if stocks is not None:
-        session, status = stocks
-        if session is None:
-            stale = True
-            lines.append('| Stock candidates (orbit-us) | unreachable | — |')
-        else:
-            behind = lag(session, sessions)
-            stale |= behind >= STALE_STOCK_SESSIONS
-            lines.append(f'| Stock candidates (orbit-us), last fetch {status} | {session} | {behind} |')
-        lines.append('')
-        lines.append(f'Stock candidates come from a third-party list; stale at {STALE_STOCK_SESSIONS}+ sessions behind.')
     return stale, lines
+
+
+def evaluate_stocks(session: str | None, status: str, sessions: pd.DatetimeIndex) -> tuple[bool, list[str]]:
+    lines = [f'Latest completed NYSE session: **{sessions[-1].date()}** '
+             f'(stale at {STALE_STOCK_SESSIONS}+ sessions behind)', '',
+             '| Third-party stock list | Published session | Sessions behind |', '|---|---|---:|']
+    if session is None:
+        return True, lines + [f'| orbit-us, {status} | — | — |']
+    behind = lag(session, sessions)
+    lines.append(f'| orbit-us, last fetch {status} | {session} | {behind} |')
+    lines += ['', 'The ETF pages are not affected. The site hides the stock tab once the list is over a week behind.']
+    return behind >= STALE_STOCK_SESSIONS, lines
 
 
 def main():
@@ -85,18 +86,20 @@ def main():
     except Exception as exc:  # noqa: BLE001
         print(f'Stocks: {type(exc).__name__}: {exc}')
         stocks = (None, 'unreachable')
-    stale, lines = evaluate(results, sessions, stocks)
-    lines += ['', f'Checked {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC.']
-    report = '\n'.join(lines) + '\n'
-    print(report)
-    with open(os.environ.get('FRESHNESS_REPORT', 'freshness.md'), 'w') as out:
-        out.write(report)
+    checked = ['', f'Checked {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC.']
+    outputs = {}
+    for key, path, (stale, lines) in (('stale', 'freshness.md', evaluate(results, sessions)),
+                                      ('stocks_stale', 'freshness-stocks.md', evaluate_stocks(*stocks, sessions))):
+        report = '\n'.join(lines + checked) + '\n'
+        print(report)
+        Path(path).write_text(report)
+        outputs[key] = stale
+        if os.environ.get('GITHUB_STEP_SUMMARY'):
+            with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as out:
+                out.write(report + '\n')
     if os.environ.get('GITHUB_OUTPUT'):
         with open(os.environ['GITHUB_OUTPUT'], 'a') as out:
-            out.write(f'stale={str(stale).lower()}\n')
-    if os.environ.get('GITHUB_STEP_SUMMARY'):
-        with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as out:
-            out.write(report)
+            out.writelines(f'{key}={str(stale).lower()}\n' for key, stale in outputs.items())
 
 
 if __name__ == '__main__':
