@@ -295,7 +295,8 @@ function renderRotation(){
 function renderLeaders(){
   const top=[...state.filtered].sort((a,b)=>b.score-a.score).slice(0,10),max=Math.max(...top.map(x=>x.score),1);
   const seen=new Set();
-  $('#leaderList').innerHTML='<div class="leader-head" aria-hidden="true"><span></span><span>60日</span><span>评分</span></div>'+top.map(x=>{const tag=peerTag(x,seen);seen.add(x.ticker);return `<div class="leader" data-code="${x.ticker}" tabindex="0" role="button"><span class="leader-identity"><span class="leader-code">${x.ticker}${tag}</span><span class="leader-name">${etfName(x.ticker)}</span></span><span class="leader-ret ${cls(x.r60)}">${pct(x.r60)}</span><span class="leader-score">${x.score.toFixed(1)}</span></div>`;}).join('');
+  $('#leaderList').innerHTML='<div class="leader-head" aria-hidden="true"><span></span><span>60日</span><span>评分</span></div>'+top.map(x=>{const tag=peerTag(x,seen);seen.add(x.ticker);return `<div class="leader" data-code="${x.ticker}" tabindex="0" role="button"><span class="leader-identity"><span class="leader-code">${x.ticker}${tag}</span><span class="leader-name">${x.setup==='Avoid / broken'?`<span class="leader-broken">${setupNames[x.setup]}</span> `:''}${etfName(x.ticker)}</span></span><span class="leader-ret ${cls(x.r60)}">${pct(x.r60)}</span><span class="leader-score">${x.score.toFixed(1)}</span></div>`;}).join('');
+  $('#leaderNote').hidden=!top.some(x=>x.setup==='Avoid / broken');
   document.querySelectorAll('.leader').forEach(el=>el.addEventListener('click',()=>openDrawer(state.data.find(x=>x.ticker===el.dataset.code))));
   document.querySelectorAll('.leader').forEach(el=>el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openDrawer(state.data.find(x=>x.ticker===el.dataset.code));}}));
 }

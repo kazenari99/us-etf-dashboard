@@ -2,7 +2,7 @@
 
 Each daily snapshot (etf/<asof>.csv) stores every ETF's score and close as
 published that day. For each snapshot, the published top N is followed to a
-later snapshot H sessions ahead using those stored closes, and compared with
+snapshot exactly H NYSE sessions ahead using those stored closes, and compared with
 SPY and the equal-weight universe. Nothing is re-fetched or re-scored, so this
 measures what the dashboard actually showed.
 
@@ -31,17 +31,32 @@ def load(history: Path) -> dict[str, pd.DataFrame]:
     return snaps
 
 
-def forward(snaps: dict[str, pd.DataFrame], horizon: int, step: int) -> pd.DataFrame:
-    """One row per start snapshot (every `step`): top-N, SPY, equal-weight returns, rank IC."""
+def nyse_sessions(first: str, last: str) -> list[str]:
+    import pandas_market_calendars as mcal
+    return [d.date().isoformat() for d in mcal.get_calendar('NYSE').schedule(first, last).index]
+
+
+def forward(snaps: dict[str, pd.DataFrame], horizon: int, overlap: bool) -> pd.DataFrame:
+    """One row per start snapshot: top-N, SPY, equal-weight returns, rank IC.
+
+    The horizon counts NYSE sessions, not snapshots: a day whose snapshot was never published
+    must not stretch the holding period. Starts whose end day has no snapshot are skipped.
+    Without `overlap`, each period starts no earlier than the previous one ended."""
     dates = sorted(snaps)
-    rows = []
-    for i in range(0, len(dates) - horizon, step):
-        start, end = snaps[dates[i]], snaps[dates[i + horizon]]
+    if not dates:
+        return pd.DataFrame()
+    sessions = nyse_sessions(dates[0], dates[-1])
+    rows, free_from = [], dates[0]
+    for first, last in zip(sessions, sessions[horizon:]):
+        if first not in snaps or last not in snaps or (not overlap and first < free_from):
+            continue
+        free_from = last
+        start, end = snaps[first], snaps[last]
         common = start.index.intersection(end.index)
         ret = end.loc[common, 'close'] / start.loc[common, 'close'] - 1
         score = start.loc[common, 'score']
         top = score.nlargest(TOP).index
-        rows.append({'start': dates[i], 'end': dates[i + horizon], 'top': ret[top].mean(),
+        rows.append({'start': first, 'end': last, 'top': ret[top].mean(),
                      'spy': ret.get('SPY', np.nan), 'ew': ret.mean(),
                      'ic': score.rank().corr(ret.rank())})
     return pd.DataFrame(rows)
@@ -52,16 +67,16 @@ def report(snaps: dict[str, pd.DataFrame]) -> str:
     lines = ['# Live tracking of published rankings', '',
              f'Snapshots on the data branch: **{len(dates)}**'
              + (f' ({dates[0]} → {dates[-1]})' if dates else '') + '.',
-             f'Each published top {TOP} by score is followed to the snapshot H sessions later using the closes '
-             'stored in the snapshots (price return as published; no re-fetch, no re-scoring).', '']
+             f'Each published top {TOP} by score is followed to the snapshot H NYSE sessions later using the closes '
+             'stored in the snapshots (price return as published; no re-fetch, no re-scoring). Start days whose end-day snapshot is missing are skipped.', '']
     for h in HORIZONS:
         lines += [f'## {h}-session horizon', '']
-        nonoverlap = forward(snaps, h, step=h)
+        nonoverlap = forward(snaps, h, overlap=False)
         if len(nonoverlap) < MIN_PERIODS:
             lines += [f'Not enough data yet: {len(nonoverlap)} non-overlapping periods, need {MIN_PERIODS} '
-                      f'(about {MIN_PERIODS * h + h} snapshots).', '']
+                      f'(about {MIN_PERIODS * h + 1} sessions, more if snapshots are missing).', '']
             continue
-        allstarts = forward(snaps, h, step=1)
+        allstarts = forward(snaps, h, overlap=True)
         excess = nonoverlap['top'] - nonoverlap['spy']
         cum = lambda s: float((1 + s).prod() - 1)  # noqa: E731
         lines += ['| | Top 10 | SPY | Equal-weight |', '|---|---:|---:|---:|',

@@ -40,6 +40,7 @@
         <div class="brief-text">
           <p id="regimeCopy">正在分析市场宽度…</p>
           <p id="regimeSignals" class="regime-signals" hidden></p>
+          <p class="backtest-note">历史回测（2012–2026，每周调仓）：按这个评分持有前10名，年化9.7%，低于一直持有SPY的14.6%。这个页面适合观察市场强弱，不是买卖信号。</p>
           <p class="status-line"><span id="asOf">载入数据中</span> <span id="dataQuality" class="snapshot-status" aria-live="polite">正在核对快照日期与来源…</span></p>
         </div>
         <div class="readout" id="kpiGrid" aria-label="市场宽度概览"></div>
@@ -80,6 +81,7 @@
             <h2>综合动量排名</h2>
           </div>
           <div class="leader-list" id="leaderList"></div>
+          <p class="leader-note" id="leaderNote" hidden>评分主要比相对强弱，趋势只占几分，所以“趋势破坏”的也可能排在前面。</p>
         </article>
       </section>
 
@@ -94,7 +96,7 @@
       <section class="opportunity-section sheet">
         <div class="section-title-row">
           <h2>当前交易机会</h2>
-          <p>回踩优先，突破确认；过热品种等待均值回归。</p>
+          <p>回踩优先，突破确认；过热品种等待均值回归。价位只作观察参考。</p>
         </div>
         <div class="opportunity-grid" id="opportunityGrid"></div>
       </section>
