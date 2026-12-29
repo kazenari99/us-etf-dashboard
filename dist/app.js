@@ -3,7 +3,7 @@ try { if(localStorage.getItem('orbit-map-view')==='return') state.mapView='retur
 const $ = (s) => document.querySelector(s);
 const svgNS = 'http://www.w3.org/2000/svg';
 const groupNames = { Broad:'宽基', Sector:'行业板块', Industry:'细分行业', Thematic:'主题', Resources:'资源股', Commodity:'商品与另类', RealAsset:'实物资产', Factor:'因子', Bond:'债券', International:'国际市场' };
-const setupNames = { 'Momentum':'动量成立', 'Strong / wait pullback':'强势·等回踩', 'Pullback watch':'等待确认', 'Avoid / broken':'趋势破坏' };
+const setupNames = { 'Momentum':'动量成立', 'Strong / wait pullback':'强势·等回踩', 'Pullback watch':'等待确认', 'Mixed':'条件不足', 'Avoid / broken':'趋势破坏' };
 // Relative rotation vs SPY (our own formula; see scripts/momentum.py rotation()).
 const quadNames = { Leading:'领先', Weakening:'转弱', Lagging:'落后', Improving:'改善', Benchmark:'基准' };
 const quadClass = q => ({Leading:'q-lead',Weakening:'q-weak',Lagging:'q-lag',Improving:'q-imp'})[q]||'q-none';
@@ -120,7 +120,7 @@ function parseCSV(text) {
 const pct = v => `${v>=0?'+':''}${(v*100).toFixed(1)}%`;
 const price = v => Number(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 const cls = v => v>=0?'positive':'negative';
-const statusClass = s => s==='Momentum'?'momentum':(s.includes('wait')||s==='Pullback watch')?'wait':'avoid';
+const statusClass = s => s==='Momentum'?'momentum':(s.includes('wait')||s==='Pullback watch')?'wait':s==='Mixed'?'mixed':'avoid';
 
 function renderKPIs(){
   const d=state.data, n=d.length;
@@ -167,9 +167,11 @@ function renderGroups(){
   document.querySelectorAll('#groupStrip .group-row').forEach(el=>el.addEventListener('click',()=>{const g=state.group===el.dataset.group?'all':el.dataset.group;state.group=g;$('#groupSelect').value=g;applyFilters();renderGroups();}));
 }
 
+const noSetup=x=>x.setup==='Mixed'||x.setup==='Avoid / broken';
 function setupMatch(x){
   if(state.setup==='all') return true;
   if(state.setup==='actionable') return x.setup==='Momentum'||x.setup==='Strong / wait pullback';
+  if(state.setup==='mixed') return x.setup==='Mixed';
   if(state.setup==='watch') return x.setup==='Pullback watch';
   if(state.setup==='starred') return starred.has(x.ticker);
   return x.setup==='Avoid / broken';
@@ -295,8 +297,8 @@ function renderRotation(){
 function renderLeaders(){
   const top=[...state.filtered].sort((a,b)=>b.score-a.score).slice(0,10),max=Math.max(...top.map(x=>x.score),1);
   const seen=new Set();
-  $('#leaderList').innerHTML='<div class="leader-head" aria-hidden="true"><span></span><span>60日</span><span>评分</span></div>'+top.map(x=>{const tag=peerTag(x,seen);seen.add(x.ticker);return `<div class="leader" data-code="${x.ticker}" tabindex="0" role="button"><span class="leader-identity"><span class="leader-code">${x.ticker}${tag}</span><span class="leader-name">${x.setup==='Avoid / broken'?`<span class="leader-broken">${setupNames[x.setup]}</span> `:''}${etfName(x.ticker)}</span></span><span class="leader-ret ${cls(x.r60)}">${pct(x.r60)}</span><span class="leader-score">${x.score.toFixed(1)}</span></div>`;}).join('');
-  $('#leaderNote').hidden=!top.some(x=>x.setup==='Avoid / broken');
+  $('#leaderList').innerHTML='<div class="leader-head" aria-hidden="true"><span></span><span>60日</span><span>评分</span></div>'+top.map(x=>{const tag=peerTag(x,seen);seen.add(x.ticker);return `<div class="leader" data-code="${x.ticker}" tabindex="0" role="button"><span class="leader-identity"><span class="leader-code">${x.ticker}${tag}</span><span class="leader-name">${noSetup(x)?`<span class="leader-setup ${statusClass(x.setup)}">${setupNames[x.setup]}</span> `:''}${etfName(x.ticker)}</span></span><span class="leader-ret ${cls(x.r60)}">${pct(x.r60)}</span><span class="leader-score">${x.score.toFixed(1)}</span></div>`;}).join('');
+  $('#leaderNote').hidden=!top.some(noSetup);
   document.querySelectorAll('.leader').forEach(el=>el.addEventListener('click',()=>openDrawer(state.data.find(x=>x.ticker===el.dataset.code))));
   document.querySelectorAll('.leader').forEach(el=>el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openDrawer(state.data.find(x=>x.ticker===el.dataset.code));}}));
 }

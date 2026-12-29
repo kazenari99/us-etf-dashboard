@@ -205,7 +205,8 @@ h1 { font-size: 1.33rem; letter-spacing: 0; white-space: nowrap; }
 .leader-code, .opp-code, .ticker-code, .stock-ticker { font-weight: 600; letter-spacing: -.005em; }
 .leader-code { display: block; line-height: 1.3; }
 .leader-name { display: block; overflow: hidden; color: var(--muted); font-size: .8rem; line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; }
-.leader-broken { color: var(--red); font-weight: 550; }
+.leader-setup { color: var(--text); font-weight: 550; }
+.leader-setup.avoid { color: var(--red); }
 .leader-note { margin-top: 10px; color: var(--muted); font-size: .8rem; }
 .leader-ret, .leader-score { font-variant-numeric: tabular-nums; text-align: right; }
 .leader-ret { font-size: .9rem; }
@@ -247,6 +248,7 @@ h1 { font-size: 1.33rem; letter-spacing: 0; white-space: nowrap; }
 .status-chip { margin-right: 8px; color: var(--green); }
 .table-chip.momentum { color: var(--green); }
 .table-chip.wait { color: var(--amber); }
+.table-chip.mixed { color: var(--muted); }
 .table-chip.avoid { color: var(--red); }
 .quad-chip { display: inline-flex; align-items: center; gap: 6px; color: var(--text-2); font-size: .87rem; white-space: nowrap; }
 .quad-chip::before { width: 9px; height: 9px; border-radius: 50%; background: var(--q); content: ""; }
@@ -360,6 +362,7 @@ td.num { }
   h1 { font-size: 1.13rem; }
   .control-button { padding: 0 8px; }
   .view-tabs { flex: 1 0 100%; order: 3; gap: 0; justify-content: space-between; margin-top: 4px; }
+  .view-tabs:has(button[hidden]) { justify-content: flex-start; gap: 28px; }
   .view-tabs button { min-height: 44px; }
   .brief { gap: 22px; padding: 18px 0 20px; }
   .readout { gap: 14px; }

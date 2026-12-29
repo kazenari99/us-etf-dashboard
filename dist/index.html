@@ -20,7 +20,7 @@
   <div class="page-shell">
     <header class="topbar">
       <div class="brand"><span class="brand-mark"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="12.5" class="mark-ring"/><circle cx="16" cy="16" r="6.5" class="mark-ring"/><circle cx="16" cy="16" r="2.6" class="mark-core"/><circle cx="24.8" cy="7.2" r="3.4" class="mark-sat"/></svg></span><h1>ORBIT PULSE</h1></div>
-      <nav class="view-tabs" aria-label="Dashboard"><button type="button" data-view="etf" class="active" aria-pressed="true">ETF 动量</button><button type="button" data-view="stocks" aria-pressed="false">强势股筛选</button><button type="button" data-view="vix" aria-pressed="false">VIX 观察</button></nav>
+      <nav class="view-tabs" aria-label="Dashboard"><button type="button" data-view="etf" class="active" aria-pressed="true">ETF 动量</button><button type="button" data-view="stocks" aria-pressed="false" hidden>强势股筛选</button><button type="button" data-view="vix" aria-pressed="false">VIX 观察</button></nav>
       <div class="header-controls" data-language-control>
         <button type="button" class="control-button theme-toggle" id="themeToggle" aria-label="Switch to dark mode" title="Switch to dark mode">
           <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg>
@@ -58,6 +58,7 @@
           <button type="button" data-setup="all" class="active">全部</button>
           <button type="button" data-setup="actionable">可交易</button>
           <button type="button" data-setup="watch">等待确认</button>
+          <button type="button" data-setup="mixed">条件不足</button>
           <button type="button" data-setup="avoid">趋势破坏</button>
           <button type="button" data-setup="starred">★ 自选</button>
         </div>
@@ -81,7 +82,7 @@
             <h2>综合动量排名</h2>
           </div>
           <div class="leader-list" id="leaderList"></div>
-          <p class="leader-note" id="leaderNote" hidden>评分主要比相对强弱，趋势只占几分，所以“趋势破坏”的也可能排在前面。</p>
+          <p class="leader-note" id="leaderNote" hidden>评分主要比相对强弱，趋势只占几分，所以“条件不足”或“趋势破坏”的也可能排在前面。</p>
         </article>
       </section>
 
@@ -109,6 +110,7 @@
         <details class="column-help">
           <summary>各列含义</summary>
           <dl>
+            <dt>状态</dt><dd>动量成立：三个周期都上涨、多头排列、60日跑赢SPY。强势·等回踩：同上，但偏离20日均线过远。等待确认：60日和120日上涨且在50日均线之上，其他条件未齐。趋势破坏：同时跌破50日和120日均线。条件不足：以上都不符合。</dd>
             <dt>评分</dt><dd>20/60/120日收益在全部ETF中的百分位排名加权（0–100），再加减趋势分：多头排列+5、60日跑赢SPY+3、偏离均线过远−8，所以可能超过100。</dd>
             <dt>5日排名变化</dt><dd>按评分排名，5个交易日前到今天的名次变化：↑上升、↓下降、=不变。</dd>
             <dt>12-1动量</dt><dd>12个月前到1个月前的涨跌幅（跳过最近一个月）。仅供参考，不影响评分。</dd>

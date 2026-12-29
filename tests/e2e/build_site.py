@@ -34,6 +34,12 @@ def main(out: Path):
         shutil.rmtree(out / name, ignore_errors=True)
         shutil.copytree(ROOT / 'dist', out / name)
     (out / 'legacy' / 'etf_history.json').unlink(missing_ok=True)
+    # The stock tab shows only while the third-party list is recent: in step here, a month behind there.
+    for name, days in (('current', 0), ('legacy', 30)):
+        path = out / name / 'stocks.json'
+        stocks = json.loads(path.read_text())
+        stocks['expected_session'] = str((pd.Timestamp(stocks['session_date']) + pd.Timedelta(days=days)).date())
+        path.write_text(json.dumps(stocks))
 
     rng = np.random.default_rng(11)
     sessions = pd.bdate_range('2025-10-20', periods=275)

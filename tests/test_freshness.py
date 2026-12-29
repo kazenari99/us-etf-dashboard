@@ -1,6 +1,9 @@
+import contextlib
 import sys
+import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
 import check_freshness as fresh  # noqa: E402
@@ -29,12 +32,21 @@ class FreshnessTests(unittest.TestCase):
         self.assertTrue(stale)
         self.assertIn('| a | unreachable | — |', lines)
 
-    def test_stock_list_has_its_own_threshold(self):
-        fresh_sites = {'a': '2026-11-20'}
-        stale, _ = fresh.evaluate(fresh_sites, self.sessions, ('2026-11-18', 'failed'))
+    def test_stock_list_is_judged_separately_with_its_own_threshold(self):
+        stale, _ = fresh.evaluate_stocks('2026-11-18', 'failed', self.sessions)
         self.assertFalse(stale)  # 2 behind is tolerated for the third-party list
-        stale, lines = fresh.evaluate(fresh_sites, self.sessions, ('2026-11-17', 'failed'))
+        stale, lines = fresh.evaluate_stocks('2026-11-17', 'failed', self.sessions)
         self.assertTrue(stale)
-        self.assertTrue(any('last fetch failed | 2026-11-17 | 3 |' in line for line in lines))
-        stale, _ = fresh.evaluate(fresh_sites, self.sessions, (None, 'unreachable'))
+        self.assertIn('| orbit-us, last fetch failed | 2026-11-17 | 3 |', lines)
+        stale, _ = fresh.evaluate_stocks(None, 'unreachable', self.sessions)
         self.assertTrue(stale)
+
+    def test_dead_stock_list_does_not_mark_the_etf_site_stale(self):
+        with tempfile.TemporaryDirectory() as tmp, contextlib.chdir(tmp), \
+                mock.patch.object(fresh, 'completed_sessions', return_value=self.sessions), \
+                mock.patch.object(fresh, 'fetch_asof', return_value='2026-11-20'), \
+                mock.patch.object(fresh, 'urlopen', side_effect=OSError), \
+                mock.patch.dict('os.environ', {'GITHUB_OUTPUT': 'out', 'GITHUB_STEP_SUMMARY': 'summary'}):
+            fresh.main()
+            self.assertEqual(Path('out').read_text(), 'stale=false\nstocks_stale=true\n')
+            self.assertNotIn('stock', Path('freshness.md').read_text().lower())
