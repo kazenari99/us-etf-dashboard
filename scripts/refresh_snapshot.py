@@ -24,6 +24,11 @@ PENDING_WAITS = (90, 180)
 MIN_SESSIONS = LONG_BARS + 1  # one spare so the newest bar can be pending
 
 
+# Yahoo's evening open for the newest bar is often a hair outside its own high-low range
+# (0.28% at most in December 2026). The model never reads the open.
+OPEN_TOLERANCE = 0.005
+
+
 class LatestBarPending(ValueError):
     """Every earlier session is valid; only the newest daily bar is not available yet."""
 
@@ -84,6 +89,12 @@ def normalize(raw, sessions, ticker):
         raise ValueError(f'{ticker}: nonpositive price or volume')
     bad = ((frame.high < frame[['open', 'close', 'low']].max(axis=1) - 1e-7) |
            (frame.low > frame[['open', 'close', 'high']].min(axis=1) + 1e-7))
+    newest = frame.iloc[-1]
+    if (bad.iloc[-1] and newest.low - 1e-7 <= newest.close <= newest.high + 1e-7
+            and newest.low * (1 - OPEN_TOLERANCE) <= newest.open <= newest.high * (1 + OPEN_TOLERANCE)):
+        print(f'{ticker}: {sessions[-1].date()} open {newest.open:.4f} is slightly outside '
+              f'{newest.low:.4f}-{newest.high:.4f}; accepted, the open is not used')
+        bad.iloc[-1] = False
     if bad.any():
         detail = '; '.join(f'{day.date()} O={row.open:.4f} H={row.high:.4f} L={row.low:.4f} C={row.close:.4f}'
                            for day, row in frame.loc[bad].iloc[:12].iterrows())

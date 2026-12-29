@@ -89,6 +89,32 @@ class RefreshTests(unittest.TestCase):
             refresh.normalize(raw, self.sessions, 'SPY')
         self.assertNotIsInstance(caught.exception, refresh.LatestBarPending)
 
+    def test_newest_open_slightly_outside_the_range_is_accepted(self):
+        def with_open(position, factor, side='Low'):
+            raw = self.raw()
+            raw.iloc[position, raw.columns.get_loc('Open')] = raw.iloc[position][side] * factor
+            return raw
+        for raw in (with_open(-1, 0.996), with_open(-1, 1.004, 'High')):
+            frame = refresh.normalize(raw, self.sessions, 'SPY')
+            self.assertEqual(frame.close.iloc[-1], raw.Close.iloc[-1])
+        # Too far out, or the close is out as well: still waits for Yahoo's correction.
+        both = with_open(-1, 0.999)
+        both.iloc[-1, both.columns.get_loc('High')] = both.iloc[-1]['Close'] * 0.9999
+        for raw in (with_open(-1, 0.99), with_open(-1, 1.01, 'High'), both):
+            with self.assertRaises(refresh.LatestBarPending):
+                refresh.normalize(raw, self.sessions, 'SPY')
+        # Inside the history the same gap is still corruption.
+        with self.assertRaisesRegex(ValueError, 'invalid OHLC bounds') as caught:
+            refresh.normalize(with_open(5, 0.996), self.sessions, 'SPY')
+        self.assertNotIsInstance(caught.exception, refresh.LatestBarPending)
+
+    def test_scores_do_not_depend_on_the_open(self):
+        raw = {t: self.raw() for t in ('SPY', 'QQQ')}
+        base = metrics({t: refresh.normalize(r, self.sessions, t) for t, r in raw.items()})
+        raw['QQQ'].iloc[-1, raw['QQQ'].columns.get_loc('Open')] = raw['QQQ'].iloc[-1]['Low'] * 0.997
+        moved = metrics({t: refresh.normalize(r, self.sessions, t) for t, r in raw.items()})
+        pd.testing.assert_frame_equal(base, moved)
+
     def pending_fetch(self, ready_after):
         complete = self.raw()
         calls = []
