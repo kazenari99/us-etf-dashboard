@@ -137,14 +137,16 @@ function renderKPIs(){
   if(ctx){
     const up=ctx.spy_vs_sma200>0, wide=ctx.above_sma200/ctx.total;
     title=up&&wide>=.6?'趋势向上，参与面广':up?'大盘在长期均线上方，但参与面偏窄':wide<.4?'大盘跌破长期均线，防守为主':'多空分歧，趋势不明';
-    copy=`SPY 较200日均线 ${pct(ctx.spy_vs_sma200)}，${ctx.above_sma200}/${ctx.total} 站上200日均线，${ctx.above_sma50}/${ctx.total} 站上50日均线。`+copy;
+    copy=`SPY 较200日均线 ${pct(ctx.spy_vs_sma200)}，${ctx.above_sma200}/${ctx.total} 站上200日均线`;
   }
   $('#regimeTitle').textContent=title;
   $('#regimeCopy').textContent=copy;
+  $('#canaryNote').hidden=!(ctx&&ctx.canary);
   const chips=[];
   if(ctx&&ctx.canary){
     const c=ctx.canary, mode=c.bad===0?['进攻','positive']:c.bad===1?['半防守','wait']:['防守','negative'];
-    chips.push(`<span class="signal-chip ${mode[1]}" title="Keller DAA：EEM与AGG的13612W动量">金丝雀：${mode[0]}（EEM ${pct(c.EEM)}，AGG ${pct(c.AGG)}）</span>`);
+    chips.push(`<span class="signal-chip ${mode[1]}">金丝雀：${mode[0]}</span>`);
+    $('#canaryNote').textContent=`金丝雀看EEM与AGG的13612W动量：EEM ${pct(c.EEM)}，AGG ${pct(c.AGG)}。0个为负是进攻，1个是半防守，2个是防守。`;
   }
   if(ctx&&Number.isFinite(ctx.beats_cash))chips.push(`<span class="signal-chip" title="13612W动量高于BIL（1–3个月国库券）">${ctx.beats_cash}/${ctx.total-1} 跑赢国库券</span>`);
   $('#regimeSignals').innerHTML=chips.join('');
@@ -397,10 +399,11 @@ async function init(){
     state.data.forEach(x=>{x.rot_rank={Leading:4,Improving:3,Weakening:2,Lagging:1}[x.rot_quadrant]??NaN;});
     if(state.data.length!==meta.count||state.data.some(r=>r.date!==meta.asof))throw new Error('快照日期或数量不一致');
     await loadHistory(meta.asof);
-    $('#asOf').textContent=`数据截止 ${meta.asof}，${meta.source} 日线。`;
+    $('#asOf').textContent=`数据截止 ${meta.asof}，`;
     const generated=new Date(meta.generated_at).toLocaleString('zh-CN',{timeZone:'Asia/Tokyo',hour12:false});
     const stale=Date.now()-Date.parse(meta.generated_at)>4*86400000;
-    $('#dataQuality').textContent=`${meta.count}/${meta.expected_count} 只完整。最近成功快照 ${generated} 东京时间。${meta.source==='Yahoo Finance'?'分红/拆股复权，美股交易日次日东京07:00起更新，Yahoo数据未定稿时15:00补抓':meta.source==='Stooq'?'Yahoo 不可用，已使用备用数据源 Stooq':'本地快照'}${stale?'。已超过4天未更新，请查看运行记录':''}`;
+    $('#dataQuality').textContent=`${meta.count}/${meta.expected_count} 只完整${stale?'。已超过4天未更新，请查看运行记录':''}`;
+    $('#dataSource').textContent=`${meta.source} 日线。最近成功快照 ${generated} 东京时间。${meta.source==='Yahoo Finance'?'分红/拆股复权，美股交易日次日东京07:00起更新，Yahoo数据未定稿时15:00补抓':meta.source==='Stooq'?'Yahoo 不可用，已使用备用数据源 Stooq':'本地快照'}`;
     $('#dataQuality').classList.toggle('stale',stale);
     const groups=[...new Set(state.data.map(x=>x.group))];$('#groupSelect').innerHTML+=[...groups].map(g=>`<option value="${g}">${groupNames[g]||g}</option>`).join('');
     $('#mapToggle').hidden=!state.data.some(x=>x.rot_quadrant);

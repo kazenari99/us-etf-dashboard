@@ -139,7 +139,10 @@ await step('rotation map toggle, group strip filter and regime signals', async (
   await page.focus('#searchInput');
   assert.equal(await page.$$eval('#scatterChart .rot-tail', t => t.length), tails);
   assert.equal(await page.getAttribute('#mapToggle [data-map="rotation"]', 'aria-pressed'), 'true');
-  assert.ok((await page.textContent('#regimeSignals')).includes('EEM'));
+  assert.ok((await page.textContent('#canaryNote')).includes('EEM'));
+  assert.equal(await page.isVisible('#mapNote'), false, 'chart help starts closed');
+  await page.click('.scatter-panel .hint summary');
+  assert.ok(await page.isVisible('#mapNote'));
   const groups = await page.$$eval('#groupStrip button.group-row', r => r.map(x => x.dataset.group));
   assert.equal(groups.length, 9);
   await page.click(`#groupStrip [data-group="${groups[0]}"]`);

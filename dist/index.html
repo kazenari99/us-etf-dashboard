@@ -40,8 +40,8 @@
         <div class="brief-text">
           <p id="regimeCopy">正在分析市场宽度…</p>
           <p id="regimeSignals" class="regime-signals" hidden></p>
-          <p class="backtest-note">历史回测（2012–2026，每周调仓）：按这个评分持有前10名，年化9.7%，低于一直持有SPY的14.6%。这个页面适合观察市场强弱，不是买卖信号。</p>
-          <p class="status-line"><span id="asOf">载入数据中</span> <span id="dataQuality" class="snapshot-status" aria-live="polite">正在核对快照日期与来源…</span></p>
+          <details class="hint brief-hint"><summary class="backtest-note">回测年化9.7%，低于SPY的14.6%，仅供观察</summary><p>回测2012–2026年：按这个评分每周持有前10名，对比一直持有SPY。这个页面适合观察市场强弱，不是买卖信号。</p><p id="canaryNote" hidden></p></details>
+          <p class="status-line"><span id="asOf">载入数据中</span><span id="dataQuality" class="snapshot-status" aria-live="polite">正在核对快照日期与来源…</span></p>
         </div>
         <div class="readout" id="kpiGrid" aria-label="市场宽度概览"></div>
       </section>
@@ -74,7 +74,7 @@
             </div>
           </div>
           <div class="chart-wrap" id="scatterChart" role="img" aria-label="ETF 20日和60日收益散点图"></div>
-          <p class="chart-note" id="mapNote">右上角代表短中期同步上涨；圆点越大，20日平均成交额越高。点击圆点查看交易参数。</p>
+          <details class="hint"><summary>怎么看</summary><p id="mapNote">右上角代表短中期同步上涨；圆点越大，20日平均成交额越高。点击圆点查看交易参数。</p></details>
         </article>
 
         <article class="sheet leader-panel">
@@ -82,14 +82,14 @@
             <h2>综合动量排名</h2>
           </div>
           <div class="leader-list" id="leaderList"></div>
-          <p class="leader-note" id="leaderNote" hidden>评分主要比相对强弱，趋势只占几分，所以“条件不足”或“趋势破坏”的也可能排在前面。</p>
+          <details class="hint" id="leaderNote" hidden><summary>怎么看</summary><p>评分主要比相对强弱，趋势只占几分，所以“条件不足”或“趋势破坏”的也可能排在前面。</p></details>
         </article>
       </section>
 
       <section class="group-section sheet" aria-label="资产组强弱">
         <div class="section-title-row">
           <h2>资产组强弱</h2>
-          <p>按组内评分中位数排序；收益为组内中位数。点击一组只看该组，再点一次取消。</p>
+          <details class="hint"><summary>怎么看</summary><p>按组内评分中位数排序；收益为组内中位数。点击一组只看该组，再点一次取消。</p></details>
         </div>
         <div class="group-strip" id="groupStrip"></div>
       </section>
@@ -97,7 +97,7 @@
       <section class="opportunity-section sheet">
         <div class="section-title-row">
           <h2>当前交易机会</h2>
-          <p>回踩优先，突破确认；过热品种等待均值回归。价位只作观察参考。</p>
+          <p>价位只作观察参考。</p>
         </div>
         <div class="opportunity-grid" id="opportunityGrid"></div>
       </section>
@@ -134,6 +134,7 @@
           </table>
         </div>
       </section>
+      <p class="data-source" id="dataSource"></p>
     </div>
       <section id="stocksView" hidden aria-label="强势股筛选">
         <div class="section-title-row"><h2>强势股筛选</h2><a class="stock-link" href="https://github.com/Anish1294/minervini-trend-template-screener" target="_blank" rel="noopener">VCPScanner ↗</a></div>

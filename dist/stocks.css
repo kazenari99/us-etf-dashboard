@@ -1,19 +1,19 @@
 /* Stock screener view. Shares tokens and controls with styles.css. */
 [hidden] { display: none !important; }
 #stocksView { padding-top: 26px; }
-.refresh-note { max-width: 88ch; margin: 10px 0; color: var(--muted); font-size: .83rem; }
+.refresh-note { max-width: 88ch; margin: 10px 0; color: var(--muted); font-size: var(--small); }
 .stock-lenses { flex-wrap: wrap; margin: 18px 0 12px; }
 .stock-controls { display: grid; grid-template-columns: minmax(200px, 1fr) auto auto auto auto; gap: 10px; align-items: center; }
 .stock-button { height: 42px; padding: 0 16px; border: 1px solid var(--line-strong); border-radius: var(--radius); background: transparent; color: var(--text); cursor: pointer; }
 .stock-button:hover { background: var(--panel); }
 .stock-button:disabled { opacity: .4; cursor: default; }
-.stock-summary { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; margin: 20px 0 10px; color: var(--muted); font-size: .87rem; }
+.stock-summary { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; margin: 20px 0 10px; color: var(--muted); font-size: var(--small); }
 #stockCount { color: var(--text); font-weight: 600; }
 #stockTable { min-width: 1160px; }
 #stockTable td { font-variant-numeric: tabular-nums; }
 #stockTable th button { padding: 0; border: 0; background: none; color: inherit; font-size: inherit; font-weight: inherit; text-align: inherit; cursor: pointer; }
 #stockTable th[aria-sort]:not([aria-sort="none"]) { color: var(--accent-text); }
-#stockTable td small { display: block; overflow: hidden; max-width: 210px; color: var(--muted); font-size: .8rem; text-overflow: ellipsis; }
+#stockTable td small { display: block; overflow: hidden; max-width: 210px; color: var(--muted); font-size: var(--small); text-overflow: ellipsis; }
 #stockTable .stock-sector { min-width: 120px; max-width: 180px; color: var(--muted); white-space: normal; }
 #stockRows tr[data-ticker] { cursor: pointer; }
 .stock-star, .stock-ticker { padding: 2px 0; border: 0; background: none; cursor: pointer; }
@@ -24,7 +24,7 @@
 .stock-up { color: var(--green); }
 .stock-down { color: var(--red); }
 .stock-rs { font-weight: 600; }
-.stock-link { color: var(--accent-text); font-size: .87rem; text-underline-offset: 3px; }
+.stock-link { color: var(--accent-text); font-size: var(--text-size); text-underline-offset: 3px; }
 .stock-link:hover { color: var(--accent-text); }
 .stock-meter { display: block; width: 80px; height: 4px; margin-bottom: 4px; background: var(--track); }
 .stock-meter i { display: block; height: 100%; background: var(--accent); }

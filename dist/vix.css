@@ -7,13 +7,13 @@
 .vix-signal.buy .vix-signal-name { color: var(--green); }
 .vix-signal.sell .vix-signal-name { color: var(--amber); }
 .vix-signal.data_mismatch_halt .vix-signal-name { color: var(--red); }
-.vix-line-out { display: block; padding: 8px 0; overflow-x: auto; color: var(--text-2); font-family: inherit; font-size: .93rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.vix-line-out { display: block; padding: 8px 0; overflow-x: auto; color: var(--text-2); font-family: inherit; font-size: var(--text-size); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .vix-signal ul { margin: 8px 0 0; padding-left: 20px; }
 .vix-signal p { margin-top: 6px; }
 .vix-kpis { margin-bottom: 18px; }
-.readout-foot { color: var(--muted); font-size: .83rem; }
+.readout-foot { color: var(--muted); font-size: var(--small); }
 .panel { padding: 24px 26px; }
-.badge { color: var(--muted); font-size: .87rem; }
+.badge { color: var(--muted); font-size: var(--small); }
 .vix-form { display: grid; grid-template-columns: auto 1fr 1fr 1.2fr; gap: 10px; align-items: center; margin-top: 14px; }
 .vix-form input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent; color: var(--text); }
 .vix-form input:disabled { opacity: .45; }
